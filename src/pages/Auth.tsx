@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import HandlePicker from "@/components/HandlePicker";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
+  const [handleValid, setHandleValid] = useState(false);
 
   useEffect(() => {
     if (!loading && user) navigate("/");
@@ -29,6 +31,10 @@ const Auth = () => {
   };
 
   const signUp = async () => {
+    if (!handleValid) {
+      toast.error("Pick an available handle first");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.auth.signUp({
       email,
@@ -71,10 +77,31 @@ const Auth = () => {
             </Button>
           </TabsContent>
           <TabsContent value="signup" className="mt-4 space-y-3">
-            <Input placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} className="h-12" />
-            <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12" />
-            <Input type="password" placeholder="Password (min 6 chars)" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12" />
-            <Button className="h-12 w-full text-base font-semibold" onClick={signUp} disabled={busy || !email || password.length < 6}>
+            <Input
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-12"
+            />
+            <HandlePicker
+              value={username}
+              onChange={setUsername}
+              onValidityChange={setHandleValid}
+              seed={email.split("@")[0]}
+            />
+            <Input
+              type="password"
+              placeholder="Password (min 6 chars)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="h-12"
+            />
+            <Button
+              className="h-12 w-full text-base font-semibold"
+              onClick={signUp}
+              disabled={busy || !email || password.length < 6 || !handleValid}
+            >
               {busy ? "Creating..." : "Create account"}
             </Button>
           </TabsContent>
