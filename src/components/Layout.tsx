@@ -11,6 +11,8 @@ import {
   Calendar,
   Video,
   Store,
+  Music,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -67,16 +69,24 @@ const Layout = () => {
           <div className="flex flex-1 items-center gap-2">
             <Link
               to="/"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground font-black text-xl shadow-[var(--shadow-glow)]"
-              style={{ backgroundImage: "var(--gradient-warm)" }}
+              className="group flex items-center gap-2"
+              aria-label="Pulse home"
             >
-              p
+              <span
+                className="relative flex h-10 w-10 items-center justify-center rounded-2xl text-primary-foreground shadow-[var(--shadow-glow)] transition-transform group-hover:scale-105"
+                style={{ backgroundImage: "var(--gradient-warm)" }}
+              >
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <span className="hidden text-xl font-black tracking-tight gradient-text sm:block">
+                Pulse
+              </span>
             </Link>
             <div className="relative hidden sm:block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search Pulse"
-                className="h-10 w-64 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-1"
+                placeholder="Search people, music, posts…"
+                className="h-10 w-64 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
           </div>
