@@ -67,7 +67,8 @@ const Layout = () => {
           <div className="flex flex-1 items-center gap-2">
             <Link
               to="/"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-black text-xl"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground font-black text-xl shadow-[var(--shadow-glow)]"
+              style={{ backgroundImage: "var(--gradient-warm)" }}
             >
               p
             </Link>
