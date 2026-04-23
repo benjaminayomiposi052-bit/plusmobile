@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import PostCard, { PostWithAuthor } from "@/components/PostCard";
 import { toast } from "sonner";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, MessageCircle } from "lucide-react";
 import { format } from "date-fns";
 
 interface Profile {
@@ -147,13 +147,20 @@ const ProfilePage = () => {
               </AvatarFallback>
             </Avatar>
             {!isSelf && user && (
-              <Button
-                onClick={toggleFollow}
-                disabled={busy}
-                variant={isFollowing ? "outline" : "default"}
-              >
-                {isFollowing ? "Following" : "Follow"}
-              </Button>
+              <div className="flex gap-2">
+                <Button asChild variant="outline">
+                  <Link to={`/messages/${profile.username}`}>
+                    <MessageCircle className="h-4 w-4" /> Message
+                  </Link>
+                </Button>
+                <Button
+                  onClick={toggleFollow}
+                  disabled={busy}
+                  variant={isFollowing ? "outline" : "default"}
+                >
+                  {isFollowing ? "Following" : "Follow"}
+                </Button>
+              </div>
             )}
           </div>
           <div className="mt-4">

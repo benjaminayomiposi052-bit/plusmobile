@@ -97,8 +97,10 @@ const Layout = () => {
 
           {/* Right: actions */}
           <div className="flex flex-1 items-center justify-end gap-1">
-            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full">
-              <MessageCircle className="h-5 w-5" />
+            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full" asChild>
+              <Link to="/messages" aria-label="Messages">
+                <MessageCircle className="h-5 w-5" />
+              </Link>
             </Button>
             <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full">
               <Bell className="h-5 w-5" />
