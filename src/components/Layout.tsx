@@ -1,0 +1,177 @@
+import { Outlet, Link, useNavigate } from "react-router-dom";
+import {
+  Home,
+  User as UserIcon,
+  LogOut,
+  Search,
+  Bell,
+  MessageCircle,
+  Users,
+  Bookmark,
+  Calendar,
+  Video,
+  Store,
+} from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+
+interface ProfileLite {
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+}
+
+const initials = (name: string) =>
+  name.split(" ").map((s) => s[0]).join("").slice(0, 2).toUpperCase();
+
+const Layout = () => {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState<ProfileLite | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("profiles")
+      .select("username, display_name, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => setProfile(data as ProfileLite | null));
+  }, [user]);
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/auth");
+  };
+
+  const displayName = profile?.display_name || profile?.username || "You";
+  const leftLinks = [
+    { icon: UserIcon, label: displayName, to: profile?.username ? `/u/${profile.username}` : "#" },
+    { icon: Users, label: "Friends", to: "#" },
+    { icon: Bookmark, label: "Saved", to: "#" },
+    { icon: Video, label: "Watch", to: "#" },
+    { icon: Store, label: "Marketplace", to: "#" },
+    { icon: Calendar, label: "Events", to: "#" },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-40 border-b border-border bg-card shadow-[var(--shadow-card)]">
+        <div className="mx-auto flex h-14 items-center justify-between gap-2 px-4">
+          {/* Left: logo + search */}
+          <div className="flex flex-1 items-center gap-2">
+            <Link
+              to="/"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-black text-xl"
+            >
+              p
+            </Link>
+            <div className="relative hidden sm:block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search Pulse"
+                className="h-10 w-64 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-1"
+              />
+            </div>
+          </div>
+
+          {/* Center: primary nav */}
+          <nav className="hidden md:flex flex-1 items-center justify-center gap-2">
+            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-lg text-primary">
+              <Link to="/">
+                <Home className="h-6 w-6" />
+              </Link>
+            </Button>
+            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-lg text-muted-foreground">
+              <Users className="h-6 w-6" />
+            </Button>
+            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-lg text-muted-foreground">
+              <Video className="h-6 w-6" />
+            </Button>
+          </nav>
+
+          {/* Right: actions */}
+          <div className="flex flex-1 items-center justify-end gap-1">
+            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full">
+              <MessageCircle className="h-5 w-5" />
+            </Button>
+            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full">
+              <Bell className="h-5 w-5" />
+            </Button>
+            {profile && (
+              <Link to={`/u/${profile.username}`} className="ml-1">
+                <Avatar className="h-9 w-9 border border-border">
+                  {profile.avatar_url && <AvatarImage src={profile.avatar_url} />}
+                  <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                    {initials(displayName)}
+                  </AvatarFallback>
+                </Avatar>
+              </Link>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleSignOut}
+              className="h-10 w-10 rounded-full"
+              title="Sign out"
+            >
+              <LogOut className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-2 py-4 lg:grid-cols-[280px_minmax(0,1fr)_280px] lg:px-4">
+        {/* Left sidebar */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-20 space-y-1">
+            {leftLinks.map((l) => (
+              <Link
+                key={l.label}
+                to={l.to}
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-foreground">
+                  <l.icon className="h-5 w-5" />
+                </span>
+                <span className="truncate">{l.label}</span>
+              </Link>
+            ))}
+          </div>
+        </aside>
+
+        {/* Main feed */}
+        <main className="mx-auto w-full max-w-2xl">
+          <Outlet />
+        </main>
+
+        {/* Right sidebar */}
+        <aside className="hidden lg:block">
+          <Card className="sticky top-20 p-4">
+            <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Contacts</h3>
+            <div className="space-y-1">
+              {["Friend suggestions", "Find people you know", "Invite friends"].map((t) => (
+                <div
+                  key={t}
+                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-secondary"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-glow text-xs font-bold text-primary-foreground">
+                    {t[0]}
+                  </span>
+                  <span className="truncate text-foreground">{t}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+};
+
+export default Layout;
