@@ -93,28 +93,32 @@ const Layout = () => {
 
           {/* Center: primary nav */}
           <nav className="hidden md:flex flex-1 items-center justify-center gap-2">
-            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-lg text-primary">
+            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-primary hover:bg-primary/10">
               <Link to="/">
                 <Home className="h-6 w-6" />
               </Link>
             </Button>
-            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-lg text-muted-foreground">
+            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
+              <Music className="h-6 w-6" />
+            </Button>
+            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
               <Users className="h-6 w-6" />
             </Button>
-            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-lg text-muted-foreground">
+            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
               <Video className="h-6 w-6" />
             </Button>
           </nav>
 
           {/* Right: actions */}
           <div className="flex flex-1 items-center justify-end gap-1">
-            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full" asChild>
+            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full hover:bg-primary/15" asChild>
               <Link to="/messages" aria-label="Messages">
                 <MessageCircle className="h-5 w-5" />
               </Link>
             </Button>
-            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full">
+            <Button variant="secondary" size="icon" className="relative h-10 w-10 rounded-full hover:bg-primary/15">
               <Bell className="h-5 w-5" />
+              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
             </Button>
             {profile && (
               <Link to={`/u/${profile.username}`} className="ml-1">
