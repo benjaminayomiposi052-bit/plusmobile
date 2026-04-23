@@ -11,6 +11,8 @@ import {
   Calendar,
   Video,
   Store,
+  Music,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import SuggestionsWidget from "@/components/SuggestionsWidget";
 
 interface ProfileLite {
   username: string;
@@ -67,44 +70,56 @@ const Layout = () => {
           <div className="flex flex-1 items-center gap-2">
             <Link
               to="/"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground font-black text-xl shadow-[var(--shadow-glow)]"
-              style={{ backgroundImage: "var(--gradient-warm)" }}
+              className="group flex items-center gap-2"
+              aria-label="Pulse home"
             >
-              p
+              <span
+                className="relative flex h-10 w-10 items-center justify-center rounded-2xl text-primary-foreground shadow-[var(--shadow-glow)] transition-transform group-hover:scale-105"
+                style={{ backgroundImage: "var(--gradient-warm)" }}
+              >
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <span className="hidden text-xl font-black tracking-tight gradient-text sm:block">
+                Pulse
+              </span>
             </Link>
             <div className="relative hidden sm:block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search Pulse"
-                className="h-10 w-64 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-1"
+                placeholder="Search people, music, posts…"
+                className="h-10 w-64 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
           </div>
 
           {/* Center: primary nav */}
           <nav className="hidden md:flex flex-1 items-center justify-center gap-2">
-            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-lg text-primary">
+            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-primary hover:bg-primary/10">
               <Link to="/">
                 <Home className="h-6 w-6" />
               </Link>
             </Button>
-            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-lg text-muted-foreground">
+            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
+              <Music className="h-6 w-6" />
+            </Button>
+            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
               <Users className="h-6 w-6" />
             </Button>
-            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-lg text-muted-foreground">
+            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
               <Video className="h-6 w-6" />
             </Button>
           </nav>
 
           {/* Right: actions */}
           <div className="flex flex-1 items-center justify-end gap-1">
-            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full" asChild>
+            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full hover:bg-primary/15" asChild>
               <Link to="/messages" aria-label="Messages">
                 <MessageCircle className="h-5 w-5" />
               </Link>
             </Button>
-            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full">
+            <Button variant="secondary" size="icon" className="relative h-10 w-10 rounded-full hover:bg-primary/15">
               <Bell className="h-5 w-5" />
+              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
             </Button>
             {profile && (
               <Link to={`/u/${profile.username}`} className="ml-1">
@@ -155,22 +170,30 @@ const Layout = () => {
 
         {/* Right sidebar */}
         <aside className="hidden lg:block">
-          <Card className="sticky top-20 p-4">
-            <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Contacts</h3>
-            <div className="space-y-1">
-              {["Friend suggestions", "Find people you know", "Invite friends"].map((t) => (
-                <div
-                  key={t}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-secondary"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-glow text-xs font-bold text-primary-foreground">
-                    {t[0]}
-                  </span>
-                  <span className="truncate text-foreground">{t}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <div className="sticky top-20 space-y-4">
+            <SuggestionsWidget />
+            <Card className="p-4">
+              <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
+                Trending on Pulse
+              </h3>
+              <div className="space-y-2">
+                {[
+                  { tag: "#lofi", posts: "2.4k tracks" },
+                  { tag: "#sunsetvibes", posts: "892 posts" },
+                  { tag: "#aimusic", posts: "1.1k tracks" },
+                  { tag: "#latenight", posts: "534 posts" },
+                ].map((t) => (
+                  <div
+                    key={t.tag}
+                    className="cursor-pointer rounded-lg px-2 py-1.5 hover:bg-secondary"
+                  >
+                    <div className="text-sm font-semibold gradient-text">{t.tag}</div>
+                    <div className="text-xs text-muted-foreground">{t.posts}</div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
         </aside>
       </div>
     </div>

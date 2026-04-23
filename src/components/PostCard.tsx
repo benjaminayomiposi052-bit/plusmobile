@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ThumbsUp, MessageCircle, Share2, Headphones } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, Headphones, Heart, Play, Pause } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -48,6 +48,10 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [plays, setPlays] = useState(post.plays_count ?? 0);
   const playedOnce = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   // Load like + comment counts
   useEffect(() => {
@@ -162,6 +166,7 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
   };
 
   const handlePlay = async () => {
+    setIsPlaying(true);
     if (playedOnce.current || !user) return;
     playedOnce.current = true;
     setPlays((p) => p + 1);
@@ -172,6 +177,20 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
       return;
     }
     if (typeof data === "number") setPlays(data);
+  };
+
+  const togglePlay = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (a.paused) a.play();
+    else a.pause();
+  };
+
+  const formatTime = (s: number) => {
+    if (!isFinite(s) || s < 0) return "0:00";
+    const m = Math.floor(s / 60);
+    const ss = Math.floor(s % 60).toString().padStart(2, "0");
+    return `${m}:${ss}`;
   };
 
   return (
@@ -201,22 +220,83 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
       )}
       {post.audio_url && (
         <div
-          className="mx-4 mb-3 rounded-2xl p-4 text-primary-foreground shadow-[var(--shadow-glow)]"
+          className="relative mx-4 mb-3 overflow-hidden rounded-2xl p-4 text-primary-foreground shadow-[var(--shadow-glow)]"
           style={{ backgroundImage: "var(--gradient-warm)" }}
         >
-          <div className="mb-2 flex items-center justify-between gap-2 text-sm font-medium opacity-95">
-            <span className="truncate">🎵 {post.audio_prompt ?? "Generated track"}</span>
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-xs">
-              <Headphones className="h-3 w-3" />
-              {formatCount(plays)} {plays === 1 ? "play" : "plays"}
-            </span>
+          {/* decorative blurred glow */}
+          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/20 blur-3xl" />
+          <div className="relative flex items-center gap-3">
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={isPlaying ? "Pause" : "Play"}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-foreground shadow-md transition-transform hover:scale-105 active:scale-95"
+            >
+              {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-semibold">
+                  {post.audio_prompt ?? "Generated track"}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-2 text-[11px] opacity-90">
+                <span className="flex items-center gap-1">
+                  <Headphones className="h-3 w-3" />
+                  {formatCount(plays)} {plays === 1 ? "play" : "plays"}
+                </span>
+                <span>•</span>
+                <span className="flex items-center gap-1">
+                  <Heart className="h-3 w-3" />
+                  {formatCount(likeCount)}
+                </span>
+                <span>•</span>
+                <span>AI track</span>
+              </div>
+            </div>
+            <div
+              className={`bar-wave hidden items-end gap-[3px] text-white/95 sm:flex ${
+                isPlaying ? "" : "opacity-50"
+              }`}
+              aria-hidden="true"
+            >
+              {[0.1, 0.25, 0.05, 0.3, 0.15, 0.2, 0.0].map((d, i) => (
+                <span
+                  key={i}
+                  style={{
+                    height: `${18 + (i % 3) * 6}px`,
+                    animationDelay: `${d}s`,
+                    animationPlayState: isPlaying ? "running" : "paused",
+                  }}
+                />
+              ))}
+            </div>
           </div>
+
+          {/* progress bar */}
+          <div className="relative mt-3">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+              <div
+                className="h-full rounded-full bg-white transition-[width] duration-150"
+                style={{ width: `${duration ? (progress / duration) * 100 : 0}%` }}
+              />
+            </div>
+            <div className="mt-1 flex justify-between text-[10px] opacity-80">
+              <span>{formatTime(progress)}</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+          </div>
+
           <audio
-            controls
-            preload="none"
+            ref={audioRef}
+            preload="metadata"
             src={post.audio_url}
             onPlay={handlePlay}
-            className="w-full"
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => setIsPlaying(false)}
+            onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime)}
+            onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+            className="hidden"
           />
         </div>
       )}
