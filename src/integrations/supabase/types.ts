@@ -88,19 +88,25 @@ export type Database = {
       }
       posts: {
         Row: {
-          content: string
+          audio_prompt: string | null
+          audio_url: string | null
+          content: string | null
           created_at: string
           id: string
           user_id: string
         }
         Insert: {
-          content: string
+          audio_prompt?: string | null
+          audio_url?: string | null
+          content?: string | null
           created_at?: string
           id?: string
           user_id: string
         }
         Update: {
-          content?: string
+          audio_prompt?: string | null
+          audio_url?: string | null
+          content?: string | null
           created_at?: string
           id?: string
           user_id?: string
