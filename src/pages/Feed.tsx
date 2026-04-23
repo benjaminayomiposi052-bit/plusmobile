@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import Composer from "@/components/Composer";
 import PostCard, { PostWithAuthor } from "@/components/PostCard";
+import StoriesRail from "@/components/StoriesRail";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const Feed = () => {
   const { user } = useAuth();
@@ -79,18 +82,42 @@ const Feed = () => {
   }, []);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-fade-in">
+      <StoriesRail />
       {user && <Composer />}
       {loading ? (
-        <div className="flex justify-center py-10">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <div className="space-y-4">
+          {[0, 1].map((i) => (
+            <Card key={i} className="p-4">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-10 w-10 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3 w-32" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
+              </div>
+              <Skeleton className="mt-4 h-4 w-full" />
+              <Skeleton className="mt-2 h-4 w-2/3" />
+              <Skeleton className="mt-4 h-32 w-full rounded-2xl" />
+            </Card>
+          ))}
         </div>
       ) : posts.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-10 text-center text-muted-foreground">
-          No posts yet. Be the first to share something.
-        </div>
+        <Card className="border-dashed p-10 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-2xl">
+            ✨
+          </div>
+          <h3 className="text-base font-semibold">Your feed is quiet</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Share a thought or generate a track to kick things off.
+          </p>
+        </Card>
       ) : (
-        posts.map((p) => <PostCard key={p.id} post={p} />)
+        posts.map((p) => (
+          <div key={p.id} className="animate-fade-in">
+            <PostCard post={p} />
+          </div>
+        ))
       )}
     </div>
   );
