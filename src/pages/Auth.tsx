@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 const Auth = () => {
@@ -45,37 +44,38 @@ const Auth = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-accent via-background to-background p-4">
-      <Card className="w-full max-w-md p-8 shadow-[var(--shadow-elegant)]">
-        <div className="mb-6 flex flex-col items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-glow text-primary-foreground">
-            <Sparkles className="h-6 w-6" />
-          </div>
-          <h1 className="text-2xl font-bold">Welcome to Pulse</h1>
-          <p className="text-sm text-muted-foreground">Share what's on your mind.</p>
+    <div className="min-h-screen bg-background">
+      <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-6 py-10 md:grid-cols-2">
+        <div className="text-center md:text-left">
+          <h1 className="text-5xl font-black text-primary md:text-6xl">pulse</h1>
+          <p className="mt-2 max-w-md text-xl text-foreground md:text-2xl">
+            Connect with friends and the world around you on Pulse.
+          </p>
         </div>
+        <Card className="w-full max-w-md justify-self-center p-6 shadow-[var(--shadow-elegant)] md:justify-self-end">
         <Tabs defaultValue="signin">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="signin">Sign in</TabsTrigger>
             <TabsTrigger value="signup">Sign up</TabsTrigger>
           </TabsList>
           <TabsContent value="signin" className="mt-4 space-y-3">
-            <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            <Button className="w-full" onClick={signIn} disabled={busy || !email || !password}>
+            <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12" />
+            <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12" />
+            <Button className="h-12 w-full text-base font-semibold" onClick={signIn} disabled={busy || !email || !password}>
               {busy ? "Signing in..." : "Sign in"}
             </Button>
           </TabsContent>
           <TabsContent value="signup" className="mt-4 space-y-3">
-            <Input placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} />
-            <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Input type="password" placeholder="Password (min 6 chars)" value={password} onChange={(e) => setPassword(e.target.value)} />
-            <Button className="w-full" onClick={signUp} disabled={busy || !email || password.length < 6}>
+            <Input placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} className="h-12" />
+            <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12" />
+            <Input type="password" placeholder="Password (min 6 chars)" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12" />
+            <Button className="h-12 w-full text-base font-semibold" onClick={signUp} disabled={busy || !email || password.length < 6}>
               {busy ? "Creating..." : "Create account"}
             </Button>
           </TabsContent>
         </Tabs>
       </Card>
+      </div>
     </div>
   );
 };
