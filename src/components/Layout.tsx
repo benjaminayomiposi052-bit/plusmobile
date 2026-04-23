@@ -13,6 +13,7 @@ import {
   Store,
   Music,
   Sparkles,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -60,6 +61,7 @@ const Layout = () => {
     { icon: Video, label: "Watch", to: "#" },
     { icon: Store, label: "Marketplace", to: "#" },
     { icon: Calendar, label: "Events", to: "#" },
+    { icon: SettingsIcon, label: "Settings", to: "/settings" },
   ];
 
   return (
