@@ -137,7 +137,7 @@ const ProfilePage = () => {
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden">
-        <div className="h-32 bg-gradient-to-br from-primary to-primary-glow" />
+        <div className="h-32" style={{ backgroundImage: "var(--gradient-warm)" }} />
         <div className="p-6">
           <div className="-mt-16 flex items-end justify-between">
             <Avatar className="h-24 w-24 border-4 border-background">

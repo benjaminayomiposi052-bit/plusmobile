@@ -47,7 +47,12 @@ const Auth = () => {
     <div className="min-h-screen bg-background">
       <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-6 py-10 md:grid-cols-2">
         <div className="text-center md:text-left">
-          <h1 className="text-5xl font-black text-primary md:text-6xl">pulse</h1>
+          <h1
+            className="text-5xl font-black md:text-7xl bg-clip-text text-transparent"
+            style={{ backgroundImage: "var(--gradient-warm)" }}
+          >
+            pulse
+          </h1>
           <p className="mt-2 max-w-md text-xl text-foreground md:text-2xl">
             Connect with friends and the world around you on Pulse.
           </p>
