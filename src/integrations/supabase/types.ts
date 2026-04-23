@@ -226,6 +226,42 @@ export type Database = {
         }
         Relationships: []
       }
+      stories: {
+        Row: {
+          audio_prompt: string | null
+          audio_url: string | null
+          background: string
+          created_at: string
+          expires_at: string
+          id: string
+          kind: string
+          text_content: string | null
+          user_id: string
+        }
+        Insert: {
+          audio_prompt?: string | null
+          audio_url?: string | null
+          background?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind: string
+          text_content?: string | null
+          user_id: string
+        }
+        Update: {
+          audio_prompt?: string | null
+          audio_url?: string | null
+          background?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          text_content?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
