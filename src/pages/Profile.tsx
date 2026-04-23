@@ -51,7 +51,7 @@ const ProfilePage = () => {
     const [{ data: postRows }, { count: fc }, { count: fwc }, { data: rel }] = await Promise.all([
       supabase
         .from("posts")
-        .select("id, content, created_at, user_id, audio_url, audio_prompt")
+        .select("id, content, created_at, user_id, audio_url, audio_prompt, plays_count")
         .eq("user_id", prof.id)
         .order("created_at", { ascending: false })
         .limit(20),
