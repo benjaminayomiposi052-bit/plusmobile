@@ -40,6 +40,8 @@ All colors MUST be HSL.
 
     --gradient-primary: linear-gradient(135deg, hsl(330 90% 60%), hsl(18 95% 60%));
     --gradient-warm: linear-gradient(135deg, hsl(280 80% 55%), hsl(330 90% 60%) 50%, hsl(18 95% 60%));
+    --gradient-subtle: linear-gradient(135deg, hsl(252 22% 14%), hsl(252 22% 10%));
+    --gradient-ring: linear-gradient(135deg, hsl(280 80% 55%), hsl(330 90% 60%) 40%, hsl(18 95% 60%));
     --shadow-soft: 0 2px 8px -2px hsl(252 50% 4% / 0.5);
     --shadow-elegant: 0 12px 40px -12px hsl(330 90% 60% / 0.4);
     --shadow-card: 0 1px 0 hsl(252 18% 22%), 0 8px 24px -12px hsl(252 50% 4% / 0.6);
@@ -110,5 +112,37 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01", "ss03";
   }
 }
+
+@layer utilities {
+  .gradient-text {
+    @apply bg-clip-text text-transparent;
+    background-image: var(--gradient-warm);
+  }
+  .story-ring {
+    background-image: var(--gradient-ring);
+  }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .scrollbar-none { scrollbar-width: none; }
+}
+
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.bar-wave > span {
+  display: inline-block;
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: wave 1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in { animation: fade-in 0.35s ease-out both; }
