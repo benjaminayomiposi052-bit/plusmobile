@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ThumbsUp, MessageCircle, Share2, Headphones } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, Headphones, Heart, Play, Pause } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -48,6 +48,10 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [plays, setPlays] = useState(post.plays_count ?? 0);
   const playedOnce = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   // Load like + comment counts
   useEffect(() => {
@@ -162,6 +166,7 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
   };
 
   const handlePlay = async () => {
+    setIsPlaying(true);
     if (playedOnce.current || !user) return;
     playedOnce.current = true;
     setPlays((p) => p + 1);
@@ -172,6 +177,20 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
       return;
     }
     if (typeof data === "number") setPlays(data);
+  };
+
+  const togglePlay = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (a.paused) a.play();
+    else a.pause();
+  };
+
+  const formatTime = (s: number) => {
+    if (!isFinite(s) || s < 0) return "0:00";
+    const m = Math.floor(s / 60);
+    const ss = Math.floor(s % 60).toString().padStart(2, "0");
+    return `${m}:${ss}`;
   };
 
   return (
