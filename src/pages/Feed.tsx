@@ -12,7 +12,7 @@ const Feed = () => {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("posts")
-      .select("id, content, created_at, user_id, profiles!posts_user_id_profiles_fkey(username, display_name, avatar_url)")
+      .select("id, content, created_at, user_id, audio_url, audio_prompt, profiles!posts_user_id_profiles_fkey(username, display_name, avatar_url)")
       .order("created_at", { ascending: false })
       .limit(50);
     if (!error && data) {
@@ -21,6 +21,8 @@ const Feed = () => {
         content: p.content,
         created_at: p.created_at,
         user_id: p.user_id,
+        audio_url: p.audio_url,
+        audio_prompt: p.audio_prompt,
         author: p.profiles,
       }));
       setPosts(rows);
@@ -40,7 +42,14 @@ const Feed = () => {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "posts" },
         async (payload) => {
-          const newPost = payload.new as { id: string; user_id: string; content: string; created_at: string };
+          const newPost = payload.new as {
+            id: string;
+            user_id: string;
+            content: string | null;
+            created_at: string;
+            audio_url: string | null;
+            audio_prompt: string | null;
+          };
           const { data: profile } = await supabase
             .from("profiles")
             .select("username, display_name, avatar_url")

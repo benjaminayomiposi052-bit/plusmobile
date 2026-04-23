@@ -7,9 +7,11 @@ import { ThumbsUp, MessageCircle, Share2 } from "lucide-react";
 
 export interface PostWithAuthor {
   id: string;
-  content: string;
+  content: string | null;
   created_at: string;
   user_id: string;
+  audio_url?: string | null;
+  audio_prompt?: string | null;
   author?: {
     username: string;
     display_name: string | null;
@@ -43,9 +45,27 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
           </div>
         </div>
       </div>
-      <p className="whitespace-pre-wrap break-words px-4 pb-3 pt-2 text-[15px] leading-relaxed text-foreground">
-        {post.content}
-      </p>
+      {post.content && (
+        <p className="whitespace-pre-wrap break-words px-4 pb-3 pt-2 text-[15px] leading-relaxed text-foreground">
+          {post.content}
+        </p>
+      )}
+      {post.audio_url && (
+        <div
+          className="mx-4 mb-3 rounded-2xl p-4 text-primary-foreground shadow-[var(--shadow-glow)]"
+          style={{ backgroundImage: "var(--gradient-warm)" }}
+        >
+          {post.audio_prompt && (
+            <p className="mb-2 text-sm font-medium opacity-90">🎵 {post.audio_prompt}</p>
+          )}
+          <audio
+            controls
+            preload="none"
+            src={post.audio_url}
+            className="w-full"
+          />
+        </div>
+      )}
       <div className="mx-4 grid grid-cols-3 gap-1 border-t border-border py-1">
         <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
           <ThumbsUp className="h-5 w-5" /> Like
