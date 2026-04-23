@@ -12,7 +12,7 @@ const Feed = () => {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("posts")
-      .select("id, content, created_at, user_id, profiles!posts_user_id_fkey(username, display_name, avatar_url)")
+      .select("id, content, created_at, user_id, profiles!posts_user_id_profiles_fkey(username, display_name, avatar_url)")
       .order("created_at", { ascending: false })
       .limit(50);
     if (!error && data) {
