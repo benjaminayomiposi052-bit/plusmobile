@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import SuggestionsWidget from "@/components/SuggestionsWidget";
 
 interface ProfileLite {
   username: string;
@@ -169,22 +170,30 @@ const Layout = () => {
 
         {/* Right sidebar */}
         <aside className="hidden lg:block">
-          <Card className="sticky top-20 p-4">
-            <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Contacts</h3>
-            <div className="space-y-1">
-              {["Friend suggestions", "Find people you know", "Invite friends"].map((t) => (
-                <div
-                  key={t}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-secondary"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-glow text-xs font-bold text-primary-foreground">
-                    {t[0]}
-                  </span>
-                  <span className="truncate text-foreground">{t}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <div className="sticky top-20 space-y-4">
+            <SuggestionsWidget />
+            <Card className="p-4">
+              <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
+                Trending on Pulse
+              </h3>
+              <div className="space-y-2">
+                {[
+                  { tag: "#lofi", posts: "2.4k tracks" },
+                  { tag: "#sunsetvibes", posts: "892 posts" },
+                  { tag: "#aimusic", posts: "1.1k tracks" },
+                  { tag: "#latenight", posts: "534 posts" },
+                ].map((t) => (
+                  <div
+                    key={t.tag}
+                    className="cursor-pointer rounded-lg px-2 py-1.5 hover:bg-secondary"
+                  >
+                    <div className="text-sm font-semibold gradient-text">{t.tag}</div>
+                    <div className="text-xs text-muted-foreground">{t.posts}</div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
         </aside>
       </div>
     </div>
