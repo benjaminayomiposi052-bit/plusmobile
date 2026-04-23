@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ThumbsUp, MessageCircle, Share2 } from "lucide-react";
 
 export interface PostWithAuthor {
   id: string;
@@ -22,31 +24,38 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
   const name = post.author?.display_name || post.author?.username || "User";
   const username = post.author?.username || "";
   return (
-    <Card className="p-4 transition-shadow hover:shadow-[var(--shadow-soft)]">
-      <div className="flex gap-3">
+    <Card className="overflow-hidden shadow-[var(--shadow-card)]">
+      <div className="flex items-center gap-3 px-4 pt-3">
         <Link to={`/u/${username}`} className="shrink-0">
-          <Avatar>
+          <Avatar className="h-10 w-10">
             {post.author?.avatar_url && <AvatarImage src={post.author.avatar_url} />}
-            <AvatarFallback className="bg-gradient-to-br from-primary to-primary-glow text-primary-foreground">
+            <AvatarFallback className="bg-primary text-primary-foreground">
               {initials(name)}
             </AvatarFallback>
           </Avatar>
         </Link>
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2 text-sm">
-            <Link to={`/u/${username}`} className="truncate font-semibold hover:underline">
-              {name}
-            </Link>
-            <Link to={`/u/${username}`} className="truncate text-muted-foreground hover:underline">
-              @{username}
-            </Link>
-            <span className="text-muted-foreground">·</span>
-            <span className="shrink-0 text-muted-foreground">
-              {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
-            </span>
+          <Link to={`/u/${username}`} className="block truncate text-[15px] font-semibold hover:underline">
+            {name}
+          </Link>
+          <div className="text-xs text-muted-foreground">
+            {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })} · @{username}
           </div>
-          <p className="mt-1 whitespace-pre-wrap break-words text-foreground">{post.content}</p>
         </div>
+      </div>
+      <p className="whitespace-pre-wrap break-words px-4 pb-3 pt-2 text-[15px] leading-relaxed text-foreground">
+        {post.content}
+      </p>
+      <div className="mx-4 grid grid-cols-3 gap-1 border-t border-border py-1">
+        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
+          <ThumbsUp className="h-5 w-5" /> Like
+        </Button>
+        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+          <MessageCircle className="h-5 w-5" /> Comment
+        </Button>
+        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+          <Share2 className="h-5 w-5" /> Share
+        </Button>
       </div>
     </Card>
   );
