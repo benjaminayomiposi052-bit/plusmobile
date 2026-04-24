@@ -298,6 +298,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_preferences: {
+        Row: {
+          card_order: string[]
+          created_at: string
+          pinned_cards: string[]
+          theme: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          card_order?: string[]
+          created_at?: string
+          pinned_cards?: string[]
+          theme?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          card_order?: string[]
+          created_at?: string
+          pinned_cards?: string[]
+          theme?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
