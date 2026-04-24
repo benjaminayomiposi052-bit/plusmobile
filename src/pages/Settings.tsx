@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
@@ -7,8 +7,19 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import HandlePicker from "@/components/HandlePicker";
 import { useTheme } from "@/contexts/ThemeContext";
-import { Check } from "lucide-react";
+import {
+  Check,
+  User as UserIcon,
+  Users,
+  Bookmark,
+  Video,
+  Store,
+  Calendar,
+  MessageCircle,
+  Bell,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import SuggestionsWidget from "@/components/SuggestionsWidget";
 
 const Settings = () => {
   const { user } = useAuth();
@@ -19,19 +30,23 @@ const Settings = () => {
   const [valid, setValid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [displayName, setDisplayName] = useState<string>("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
     (async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("username")
+        .select("username, display_name, avatar_url")
         .eq("id", user.id)
         .maybeSingle();
       if (data?.username) {
         setCurrentUsername(data.username);
         setUsername(data.username);
       }
+      setDisplayName(data?.display_name || data?.username || "");
+      setAvatarUrl(data?.avatar_url ?? null);
       setLoaded(true);
     })();
   }, [user]);
@@ -61,14 +76,67 @@ const Settings = () => {
     );
   }
 
+  const quickLinks = [
+    {
+      icon: UserIcon,
+      label: displayName || "Your profile",
+      sub: currentUsername ? `@${currentUsername}` : "View your page",
+      to: currentUsername ? `/u/${currentUsername}` : "#",
+    },
+    { icon: MessageCircle, label: "Messages", sub: "Direct chats", to: "/messages" },
+    { icon: Bell, label: "Notifications", sub: "Activity & mentions", to: "#" },
+    { icon: Users, label: "Friends", sub: "People you follow", to: "#" },
+    { icon: Bookmark, label: "Saved", sub: "Your bookmarks", to: "#" },
+    { icon: Video, label: "Watch", sub: "Videos & reels", to: "#" },
+    { icon: Store, label: "Marketplace", sub: "Browse listings", to: "#" },
+    { icon: Calendar, label: "Events", sub: "Upcoming meetups", to: "#" },
+  ];
+
+  const trending = [
+    { tag: "#lofi", posts: "2.4k tracks" },
+    { tag: "#sunsetvibes", posts: "892 posts" },
+    { tag: "#aimusic", posts: "1.1k tracks" },
+    { tag: "#latenight", posts: "534 posts" },
+  ];
+
   return (
     <div className="space-y-4 animate-fade-in">
       <Card className="p-6">
         <h1 className="text-2xl font-bold">Account settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your public identity on Pulse.
+          Manage your identity, theme, and quickly reach everything in Pulse.
         </p>
       </Card>
+
+      {/* Quick access — surfaces all sidebar/outer links in one place */}
+      <Card className="p-6">
+        <h2 className="text-base font-semibold">Quick access</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Everything from the sidebars, in one place.
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {quickLinks.map((l) => (
+            <Link
+              key={l.label}
+              to={l.to}
+              className="group flex items-center gap-3 rounded-xl border border-border bg-secondary/40 p-3 transition-all duration-75 hover:border-primary/50 hover:bg-secondary active:scale-[0.98] touch-manipulation"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <l.icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">
+                  {l.label}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {l.sub}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </Card>
+
       <Card className="p-6">
         <h2 className="text-base font-semibold">Your handle</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -138,6 +206,29 @@ const Settings = () => {
               </button>
             );
           })}
+        </div>
+      </Card>
+
+      {/* Suggestions — visible from any device */}
+      <SuggestionsWidget />
+
+      {/* Trending — mirrors the right sidebar widget */}
+      <Card className="p-6">
+        <h2 className="text-base font-semibold">Trending on Pulse</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          What people are listening to right now.
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {trending.map((t) => (
+            <button
+              key={t.tag}
+              type="button"
+              className="rounded-lg border border-border bg-secondary/40 px-3 py-2 text-left transition-all duration-75 hover:border-primary/50 hover:bg-secondary active:scale-[0.98] touch-manipulation"
+            >
+              <div className="text-sm font-semibold gradient-text">{t.tag}</div>
+              <div className="text-xs text-muted-foreground">{t.posts}</div>
+            </button>
+          ))}
         </div>
       </Card>
     </div>
