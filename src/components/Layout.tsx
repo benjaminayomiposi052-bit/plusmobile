@@ -23,6 +23,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import SuggestionsWidget from "@/components/SuggestionsWidget";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 
 interface ProfileLite {
   username: string;
@@ -114,6 +115,7 @@ const Layout = () => {
 
           {/* Right: actions */}
           <div className="flex flex-1 items-center justify-end gap-1">
+            <ThemeSwitcher />
             <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full hover:bg-primary/15" asChild>
               <Link to="/messages" aria-label="Messages">
                 <MessageCircle className="h-5 w-5" />
