@@ -47,17 +47,6 @@ const kindIcon = {
   comment: MessageCircle,
 };
 
-const kindLabel = (n: Notification, name: string) => {
-  switch (n.kind) {
-    case "follow":
-      return `${name} started following you`;
-    case "like":
-      return `${name} liked your post`;
-    case "comment":
-      return `${name} commented on your post`;
-  }
-};
-
 const NotificationsPanel = () => {
   const { user } = useAuth();
   const [items, setItems] = useState<Notification[]>([]);
@@ -272,9 +261,6 @@ const NotificationsPanel = () => {
           </ul>
         )}
       </div>
-
-      {/* Hidden but used to silence unused warning for kindLabel helper */}
-      <span className="sr-only">{items[0] ? kindLabel(items[0], "") : ""}</span>
     </Card>
   );
 };
