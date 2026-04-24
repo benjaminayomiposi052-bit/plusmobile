@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import SuggestionsWidget from "@/components/SuggestionsWidget";
+import NotificationsPanel from "@/components/NotificationsPanel";
 
 const Settings = () => {
   const { user } = useAuth();
@@ -136,6 +137,9 @@ const Settings = () => {
           ))}
         </div>
       </Card>
+
+      {/* Notifications preview */}
+      <NotificationsPanel />
 
       <Card className="p-6">
         <h2 className="text-base font-semibold">Your handle</h2>
