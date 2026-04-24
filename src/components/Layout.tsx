@@ -156,7 +156,7 @@ const Layout = () => {
               <Link
                 key={l.label}
                 to={l.to}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary"
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary transition-all duration-75 active:scale-[0.97] active:duration-0 touch-manipulation"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-foreground">
                   <l.icon className="h-5 w-5" />
@@ -187,13 +187,14 @@ const Layout = () => {
                   { tag: "#aimusic", posts: "1.1k tracks" },
                   { tag: "#latenight", posts: "534 posts" },
                 ].map((t) => (
-                  <div
+                  <button
                     key={t.tag}
-                    className="cursor-pointer rounded-lg px-2 py-1.5 hover:bg-secondary"
+                    type="button"
+                    className="w-full text-left cursor-pointer rounded-lg px-2 py-1.5 hover:bg-secondary transition-all duration-75 active:scale-[0.97] active:duration-0 touch-manipulation"
                   >
                     <div className="text-sm font-semibold gradient-text">{t.tag}</div>
                     <div className="text-xs text-muted-foreground">{t.posts}</div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </Card>

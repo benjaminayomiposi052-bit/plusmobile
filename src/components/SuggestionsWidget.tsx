@@ -77,7 +77,10 @@ const SuggestionsWidget = () => {
           const isFollowing = following.has(p.id);
           return (
             <div key={p.id} className="flex items-center gap-3">
-              <Link to={`/u/${p.username}`} className="shrink-0">
+              <Link
+                to={`/u/${p.username}`}
+                className="shrink-0 transition-transform duration-75 active:scale-[0.95] touch-manipulation"
+              >
                 <Avatar className="h-10 w-10">
                   {p.avatar_url && <AvatarImage src={p.avatar_url} />}
                   <AvatarFallback className="bg-primary text-primary-foreground text-sm">
