@@ -20,15 +20,20 @@ import {
   Bell,
   Search,
   X,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import SuggestionsWidget from "@/components/SuggestionsWidget";
 import NotificationsPanel from "@/components/NotificationsPanel";
+import { useSettingsPrefs, type CardId } from "@/hooks/useSettingsPrefs";
 
 const Settings = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { theme, setTheme, themes } = useTheme();
+  const { isPinned, togglePin, setTheme: persistTheme, prefs, loaded: prefsLoaded, orderedCards } =
+    useSettingsPrefs();
   const [currentUsername, setCurrentUsername] = useState<string>("");
   const [username, setUsername] = useState("");
   const [valid, setValid] = useState(false);
@@ -56,6 +61,16 @@ const Settings = () => {
     })();
   }, [user]);
 
+  // Apply saved theme from backend on first load (so it follows the user across devices)
+  useEffect(() => {
+    if (!prefsLoaded) return;
+    if (prefs.theme && prefs.theme !== theme) {
+      // setTheme accepts our ThemeId union; cast since the DB stores a string
+      setTheme(prefs.theme as Parameters<typeof setTheme>[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefsLoaded]);
+
   const save = async () => {
     if (!user || !valid || username === currentUsername) return;
     setBusy(true);
@@ -73,7 +88,7 @@ const Settings = () => {
     navigate(`/u/${username}`);
   };
 
-  if (!loaded) {
+  if (!loaded || !prefsLoaded) {
     return (
       <div className="flex justify-center py-20">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -132,12 +147,244 @@ const Settings = () => {
     showSuggestions ||
     showTrending;
 
+  const PinButton = ({ id }: { id: CardId }) => {
+    const pinned = isPinned(id);
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={() => {
+          togglePin(id);
+          toast.success(pinned ? "Unpinned" : "Pinned to top");
+        }}
+        className={cn(
+          "h-8 w-8 shrink-0 rounded-full",
+          pinned && "bg-primary/15 text-primary",
+        )}
+        aria-label={pinned ? "Unpin card" : "Pin card to top"}
+        title={pinned ? "Unpin" : "Pin to top"}
+      >
+        {pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
+      </Button>
+    );
+  };
+
+  const cardSections: Record<CardId, JSX.Element | null> = {
+    quick: showQuick ? (
+      <Card key="quick" className="p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">
+              Quick access
+              {isPinned("quick") && (
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  <Pin className="h-3 w-3" /> Pinned
+                </span>
+              )}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Everything from the sidebars, in one place.
+            </p>
+          </div>
+          <PinButton id="quick" />
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {filteredQuickLinks.map((l) => (
+            <Link
+              key={l.label}
+              to={l.to}
+              className="group flex items-center gap-3 rounded-xl border border-border bg-secondary/40 p-3 transition-all duration-75 hover:border-primary/50 hover:bg-secondary active:scale-[0.98] touch-manipulation"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <l.icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">
+                  {l.label}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {l.sub}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </Card>
+    ) : null,
+
+    notifications: showNotifications ? (
+      <div key="notifications" className="relative">
+        {isPinned("notifications") && (
+          <span className="absolute -top-2 left-4 z-10 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground shadow">
+            <Pin className="h-3 w-3" /> Pinned
+          </span>
+        )}
+        <div className="absolute right-3 top-3 z-10">
+          <PinButton id="notifications" />
+        </div>
+        <NotificationsPanel />
+      </div>
+    ) : null,
+
+    handle: showHandle ? (
+      <Card key="handle" className="p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">
+              Your handle
+              {isPinned("handle") && (
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  <Pin className="h-3 w-3" /> Pinned
+                </span>
+              )}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              People mention and find you with @{currentUsername}.
+            </p>
+          </div>
+          <PinButton id="handle" />
+        </div>
+        <div className="mt-4">
+          <HandlePicker
+            value={username}
+            onChange={setUsername}
+            onValidityChange={setValid}
+            excludeUsername={currentUsername}
+            seed={currentUsername}
+          />
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setUsername(currentUsername)}
+            disabled={busy || username === currentUsername}
+          >
+            Reset
+          </Button>
+          <Button
+            onClick={save}
+            disabled={busy || !valid || username === currentUsername}
+          >
+            {busy ? "Saving…" : "Save handle"}
+          </Button>
+        </div>
+      </Card>
+    ) : null,
+
+    theme: showTheme ? (
+      <Card key="theme" className="p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">
+              Theme
+              {isPinned("theme") && (
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  <Pin className="h-3 w-3" /> Pinned
+                </span>
+              )}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Pick a vibe. Your choice syncs across your devices.
+            </p>
+          </div>
+          <PinButton id="theme" />
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {(filteredThemes.length > 0 ? filteredThemes : themes).map((t) => {
+            const active = t.id === theme;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTheme(t.id);
+                  persistTheme(t.id);
+                }}
+                className={cn(
+                  "group relative flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-75 active:scale-[0.98] touch-manipulation",
+                  active
+                    ? "border-primary bg-primary/5 shadow-[var(--shadow-glow)]"
+                    : "border-border bg-secondary/40 hover:border-primary/50 hover:bg-secondary",
+                )}
+              >
+                <span
+                  className="h-12 w-12 shrink-0 rounded-full border border-border"
+                  style={{ backgroundImage: t.swatch }}
+                  aria-hidden
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{t.name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t.description}
+                  </span>
+                </span>
+                {active && (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <Check className="h-3.5 w-3.5" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+    ) : null,
+
+    suggestions: showSuggestions ? (
+      <div key="suggestions" className="relative">
+        {isPinned("suggestions") && (
+          <span className="absolute -top-2 left-4 z-10 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground shadow">
+            <Pin className="h-3 w-3" /> Pinned
+          </span>
+        )}
+        <div className="absolute right-3 top-3 z-10">
+          <PinButton id="suggestions" />
+        </div>
+        <SuggestionsWidget />
+      </div>
+    ) : null,
+
+    trending: showTrending ? (
+      <Card key="trending" className="p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">
+              Trending on Pulse
+              {isPinned("trending") && (
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  <Pin className="h-3 w-3" /> Pinned
+                </span>
+              )}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              What people are listening to right now.
+            </p>
+          </div>
+          <PinButton id="trending" />
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {(filteredTrending.length > 0 ? filteredTrending : trending).map((t) => (
+            <button
+              key={t.tag}
+              type="button"
+              className="rounded-lg border border-border bg-secondary/40 px-3 py-2 text-left transition-all duration-75 hover:border-primary/50 hover:bg-secondary active:scale-[0.98] touch-manipulation"
+            >
+              <div className="text-sm font-semibold gradient-text">{t.tag}</div>
+              <div className="text-xs text-muted-foreground">{t.posts}</div>
+            </button>
+          ))}
+        </div>
+      </Card>
+    ) : null,
+  };
+
   return (
     <div className="space-y-4 animate-fade-in">
       <Card className="p-6">
         <h1 className="text-2xl font-bold">Account settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your identity, theme, and quickly reach everything in Pulse.
+          Manage your identity, theme, and quickly reach everything in Pulse. Pin cards to the top — your layout is saved to your account.
         </p>
         <div className="relative mt-4">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -173,140 +420,7 @@ const Settings = () => {
         </Card>
       )}
 
-      {/* Quick access — surfaces all sidebar/outer links in one place */}
-      {showQuick && (
-      <Card className="p-6">
-        <h2 className="text-base font-semibold">Quick access</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Everything from the sidebars, in one place.
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {filteredQuickLinks.map((l) => (
-            <Link
-              key={l.label}
-              to={l.to}
-              className="group flex items-center gap-3 rounded-xl border border-border bg-secondary/40 p-3 transition-all duration-75 hover:border-primary/50 hover:bg-secondary active:scale-[0.98] touch-manipulation"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <l.icon className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">
-                  {l.label}
-                </span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {l.sub}
-                </span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </Card>
-      )}
-
-      {/* Notifications preview */}
-      {showNotifications && <NotificationsPanel />}
-
-      {showHandle && (
-      <Card className="p-6">
-        <h2 className="text-base font-semibold">Your handle</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          People mention and find you with @{currentUsername}.
-        </p>
-        <div className="mt-4">
-          <HandlePicker
-            value={username}
-            onChange={setUsername}
-            onValidityChange={setValid}
-            excludeUsername={currentUsername}
-            seed={currentUsername}
-          />
-        </div>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button
-            variant="outline"
-            onClick={() => setUsername(currentUsername)}
-            disabled={busy || username === currentUsername}
-          >
-            Reset
-          </Button>
-          <Button
-            onClick={save}
-            disabled={busy || !valid || username === currentUsername}
-          >
-            {busy ? "Saving…" : "Save handle"}
-          </Button>
-        </div>
-      </Card>
-      )}
-      {showTheme && (
-      <Card className="p-6">
-        <h2 className="text-base font-semibold">Theme</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Pick a vibe. Your choice is saved on this device.
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {(filteredThemes.length > 0 ? filteredThemes : themes).map((t) => {
-            const active = t.id === theme;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTheme(t.id)}
-                className={cn(
-                  "group relative flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-75 active:scale-[0.98] touch-manipulation",
-                  active
-                    ? "border-primary bg-primary/5 shadow-[var(--shadow-glow)]"
-                    : "border-border bg-secondary/40 hover:border-primary/50 hover:bg-secondary",
-                )}
-              >
-                <span
-                  className="h-12 w-12 shrink-0 rounded-full border border-border"
-                  style={{ backgroundImage: t.swatch }}
-                  aria-hidden
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{t.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {t.description}
-                  </span>
-                </span>
-                {active && (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="h-3.5 w-3.5" />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </Card>
-      )}
-
-      {/* Suggestions — visible from any device */}
-      {showSuggestions && <SuggestionsWidget />}
-
-      {/* Trending — mirrors the right sidebar widget */}
-      {showTrending && (
-      <Card className="p-6">
-        <h2 className="text-base font-semibold">Trending on Pulse</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          What people are listening to right now.
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {(filteredTrending.length > 0 ? filteredTrending : trending).map((t) => (
-            <button
-              key={t.tag}
-              type="button"
-              className="rounded-lg border border-border bg-secondary/40 px-3 py-2 text-left transition-all duration-75 hover:border-primary/50 hover:bg-secondary active:scale-[0.98] touch-manipulation"
-            >
-              <div className="text-sm font-semibold gradient-text">{t.tag}</div>
-              <div className="text-xs text-muted-foreground">{t.posts}</div>
-            </button>
-          ))}
-        </div>
-      </Card>
-      )}
+      {orderedCards().map((id) => cardSections[id])}
     </div>
   );
 };
