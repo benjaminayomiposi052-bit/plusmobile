@@ -17,7 +17,6 @@ import {
   Calendar,
   MessageCircle,
   Bell,
-  Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import SuggestionsWidget from "@/components/SuggestionsWidget";
