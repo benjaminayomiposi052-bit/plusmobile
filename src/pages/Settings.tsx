@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import HandlePicker from "@/components/HandlePicker";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -17,6 +18,8 @@ import {
   Calendar,
   MessageCircle,
   Bell,
+  Search,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import SuggestionsWidget from "@/components/SuggestionsWidget";
@@ -33,6 +36,7 @@ const Settings = () => {
   const [loaded, setLoaded] = useState(false);
   const [displayName, setDisplayName] = useState<string>("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -100,6 +104,42 @@ const Settings = () => {
     { tag: "#latenight", posts: "534 posts" },
   ];
 
+  const q = query.trim().toLowerCase();
+  const matches = (...fields: (string | undefined | null)[]) =>
+    !q || fields.some((f) => (f ?? "").toLowerCase().includes(q));
+
+  const filteredQuickLinks = useMemo(
+    () => quickLinks.filter((l) => matches(l.label, l.sub)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, displayName, currentUsername],
+  );
+  const filteredThemes = useMemo(
+    () => themes.filter((t) => matches(t.name, t.description, "theme")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, themes],
+  );
+  const filteredTrending = useMemo(
+    () => trending.filter((t) => matches(t.tag, t.posts, "trending")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q],
+  );
+
+  // Section visibility — keep section visible when query is empty
+  const showQuick = !q || filteredQuickLinks.length > 0;
+  const showHandle = matches("handle", "username", "identity", "@" + currentUsername);
+  const showTheme = !q || filteredThemes.length > 0 || matches("theme", "appearance", "color");
+  const showNotifications = matches("notifications", "alerts", "activity");
+  const showSuggestions = matches("people", "suggestions", "follow", "friends");
+  const showTrending = !q || filteredTrending.length > 0 || matches("trending");
+
+  const anyVisible =
+    showQuick ||
+    showHandle ||
+    showTheme ||
+    showNotifications ||
+    showSuggestions ||
+    showTrending;
+
   return (
     <div className="space-y-4 animate-fade-in">
       <Card className="p-6">
@@ -107,16 +147,49 @@ const Settings = () => {
         <p className="mt-1 text-sm text-muted-foreground">
           Manage your identity, theme, and quickly reach everything in Pulse.
         </p>
+        <div className="relative mt-4">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search settings, friends, saved, events, trending…"
+            className="h-11 rounded-full border-0 bg-secondary pl-9 pr-10 focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label="Search settings"
+          />
+          {query && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setQuery("")}
+              className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2 rounded-full"
+              aria-label="Clear search"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
       </Card>
 
+      {q && !anyVisible && (
+        <Card className="p-10 text-center">
+          <Search className="mx-auto h-8 w-8 text-muted-foreground" />
+          <p className="mt-3 text-sm font-medium">No results for "{query}"</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Try Friends, Saved, Events, Theme, or a hashtag.
+          </p>
+        </Card>
+      )}
+
       {/* Quick access — surfaces all sidebar/outer links in one place */}
+      {showQuick && (
       <Card className="p-6">
         <h2 className="text-base font-semibold">Quick access</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Everything from the sidebars, in one place.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {quickLinks.map((l) => (
+          {filteredQuickLinks.map((l) => (
             <Link
               key={l.label}
               to={l.to}
@@ -137,10 +210,12 @@ const Settings = () => {
           ))}
         </div>
       </Card>
+      )}
 
       {/* Notifications preview */}
-      <NotificationsPanel />
+      {showNotifications && <NotificationsPanel />}
 
+      {showHandle && (
       <Card className="p-6">
         <h2 className="text-base font-semibold">Your handle</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -171,13 +246,15 @@ const Settings = () => {
           </Button>
         </div>
       </Card>
+      )}
+      {showTheme && (
       <Card className="p-6">
         <h2 className="text-base font-semibold">Theme</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Pick a vibe. Your choice is saved on this device.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {themes.map((t) => {
+          {(filteredThemes.length > 0 ? filteredThemes : themes).map((t) => {
             const active = t.id === theme;
             return (
               <button
@@ -212,18 +289,20 @@ const Settings = () => {
           })}
         </div>
       </Card>
+      )}
 
       {/* Suggestions — visible from any device */}
-      <SuggestionsWidget />
+      {showSuggestions && <SuggestionsWidget />}
 
       {/* Trending — mirrors the right sidebar widget */}
+      {showTrending && (
       <Card className="p-6">
         <h2 className="text-base font-semibold">Trending on Pulse</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           What people are listening to right now.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          {trending.map((t) => (
+          {(filteredTrending.length > 0 ? filteredTrending : trending).map((t) => (
             <button
               key={t.tag}
               type="button"
@@ -235,6 +314,7 @@ const Settings = () => {
           ))}
         </div>
       </Card>
+      )}
     </div>
   );
 };
