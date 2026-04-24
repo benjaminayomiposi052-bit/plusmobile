@@ -86,6 +86,42 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          actor_id: string
+          comment_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          post_id: string | null
+          read: boolean
+          recipient_id: string
+          snippet: string | null
+        }
+        Insert: {
+          actor_id: string
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          post_id?: string | null
+          read?: boolean
+          recipient_id: string
+          snippet?: string | null
+        }
+        Update: {
+          actor_id?: string
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          post_id?: string | null
+          read?: boolean
+          recipient_id?: string
+          snippet?: string | null
+        }
+        Relationships: []
+      }
       post_comments: {
         Row: {
           content: string
