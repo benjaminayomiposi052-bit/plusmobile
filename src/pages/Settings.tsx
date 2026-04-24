@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -108,20 +108,12 @@ const Settings = () => {
   const matches = (...fields: (string | undefined | null)[]) =>
     !q || fields.some((f) => (f ?? "").toLowerCase().includes(q));
 
-  const filteredQuickLinks = useMemo(
-    () => quickLinks.filter((l) => matches(l.label, l.sub)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [q, displayName, currentUsername],
+  const filteredQuickLinks = quickLinks.filter((l) => matches(l.label, l.sub));
+  const filteredThemes = themes.filter((t) =>
+    matches(t.name, t.description, "theme"),
   );
-  const filteredThemes = useMemo(
-    () => themes.filter((t) => matches(t.name, t.description, "theme")),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [q, themes],
-  );
-  const filteredTrending = useMemo(
-    () => trending.filter((t) => matches(t.tag, t.posts, "trending")),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [q],
+  const filteredTrending = trending.filter((t) =>
+    matches(t.tag, t.posts, "trending"),
   );
 
   // Section visibility — keep section visible when query is empty
