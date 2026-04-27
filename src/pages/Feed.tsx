@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Composer from "@/components/Composer";
 import PostCard, { PostWithAuthor } from "@/components/PostCard";
 import StoriesRail from "@/components/StoriesRail";
+import QuickMusicGenerator from "@/components/QuickMusicGenerator";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -85,6 +86,7 @@ const Feed = () => {
     <div className="space-y-4 animate-fade-in">
       <StoriesRail />
       {user && <Composer />}
+      {user && <QuickMusicGenerator />}
       {loading ? (
         <div className="space-y-4">
           {[0, 1].map((i) => (
