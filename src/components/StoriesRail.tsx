@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Music as MusicIcon } from "lucide-react";
+import { Plus, Music as MusicIcon, Video as VideoIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
@@ -24,7 +24,7 @@ const StoriesRail = () => {
   const load = useCallback(async () => {
     const { data: rows } = await supabase
       .from("stories")
-      .select("id, user_id, kind, text_content, background, audio_url, audio_prompt, created_at, expires_at")
+      .select("id, user_id, kind, text_content, background, audio_url, audio_prompt, video_url, created_at, expires_at")
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(100);
@@ -170,6 +170,23 @@ const StoriesRail = () => {
                       {latest.audio_prompt ?? "Music"}
                     </span>
                   </div>
+                )}
+                {latest.kind === "video" && (
+                  <>
+                    {latest.video_url && (
+                      <video
+                        src={latest.video_url}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    )}
+                    <div className="absolute inset-x-2 top-12 flex flex-col items-center text-primary-foreground drop-shadow">
+                      <VideoIcon className="h-5 w-5" />
+                      <span className="mt-1 text-center text-[10px] font-semibold">Live</span>
+                    </div>
+                  </>
                 )}
                 <div className="absolute left-2 top-2 rounded-full p-[2px] story-ring">
                   <div className="rounded-full bg-card p-[2px]">
