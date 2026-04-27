@@ -273,6 +273,7 @@ export type Database = {
           kind: string
           text_content: string | null
           user_id: string
+          video_url: string | null
         }
         Insert: {
           audio_prompt?: string | null
@@ -284,6 +285,7 @@ export type Database = {
           kind: string
           text_content?: string | null
           user_id: string
+          video_url?: string | null
         }
         Update: {
           audio_prompt?: string | null
@@ -295,6 +297,7 @@ export type Database = {
           kind?: string
           text_content?: string | null
           user_id?: string
+          video_url?: string | null
         }
         Relationships: []
       }
