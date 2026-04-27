@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Trash2, X, Headphones } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2, X, Headphones, Video as VideoIcon } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,11 +19,12 @@ export interface StoryAuthor {
 export interface StoryItem {
   id: string;
   user_id: string;
-  kind: "text" | "music";
+  kind: "text" | "music" | "video";
   text_content: string | null;
   background: string;
   audio_url: string | null;
   audio_prompt: string | null;
+  video_url?: string | null;
   created_at: string;
 }
 
@@ -51,6 +52,7 @@ const StoryViewer = ({ open, onOpenChange, groups, startGroupIndex, onStoryDelet
   const [storyIdx, setStoryIdx] = useState(0);
   const [progress, setProgress] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const rafRef = useRef<number | undefined>(undefined);
   const startRef = useRef<number>(0);
 
@@ -100,12 +102,19 @@ const StoryViewer = ({ open, onOpenChange, groups, startGroupIndex, onStoryDelet
         else rafRef.current = requestAnimationFrame(tick);
       };
       rafRef.current = requestAnimationFrame(tick);
-    } else {
+    } else if (story.kind === "music") {
       // music: try autoplay; progress comes from audio events
       const a = audioRef.current;
       if (a) {
         a.currentTime = 0;
         a.play().catch(() => {/* autoplay blocked; user will tap */});
+      }
+    } else {
+      // video: progress comes from <video> events
+      const v = videoRef.current;
+      if (v) {
+        v.currentTime = 0;
+        v.play().catch(() => {/* autoplay may be blocked; user can tap */});
       }
     }
 
@@ -200,7 +209,7 @@ const StoryViewer = ({ open, onOpenChange, groups, startGroupIndex, onStoryDelet
               <p className="break-words text-2xl font-bold leading-snug drop-shadow">
                 {story.text_content}
               </p>
-            ) : (
+            ) : story.kind === "music" ? (
               <div className="w-full space-y-4">
                 <div className="flex items-center justify-center gap-2">
                   <Headphones className="h-5 w-5" />
@@ -221,6 +230,25 @@ const StoryViewer = ({ open, onOpenChange, groups, startGroupIndex, onStoryDelet
                   onEnded={next}
                   className="w-full"
                 />
+              </div>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-black">
+                <video
+                  ref={videoRef}
+                  src={story.video_url ?? undefined}
+                  playsInline
+                  autoPlay
+                  controls
+                  onTimeUpdate={(e) => {
+                    const v = e.currentTarget;
+                    if (v.duration) setProgress(v.currentTime / v.duration);
+                  }}
+                  onEnded={next}
+                  className="h-full w-full object-contain"
+                />
+                <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white">
+                  <VideoIcon className="h-3 w-3" /> Live
+                </div>
               </div>
             )}
           </div>
