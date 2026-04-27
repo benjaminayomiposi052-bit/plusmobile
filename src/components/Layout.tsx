@@ -57,11 +57,12 @@ const Layout = () => {
   const displayName = profile?.display_name || profile?.username || "You";
   const leftLinks = [
     { icon: UserIcon, label: displayName, to: profile?.username ? `/u/${profile.username}` : "#" },
-    { icon: Users, label: "Friends", to: "#" },
-    { icon: Bookmark, label: "Saved", to: "#" },
-    { icon: Video, label: "Watch", to: "#" },
-    { icon: Store, label: "Marketplace", to: "#" },
-    { icon: Calendar, label: "Events", to: "#" },
+    { icon: Sparkles, label: "Friends AI", to: "/ai/friends" },
+    { icon: Music, label: "Music AI", to: "/ai/music" },
+    { icon: Store, label: "Marketplace AI", to: "/ai/marketplace" },
+    { icon: Video, label: "Watch AI", to: "/ai/watch" },
+    { icon: Bookmark, label: "Saved AI", to: "/ai/saved" },
+    { icon: Calendar, label: "Events AI", to: "/ai/events" },
     { icon: SettingsIcon, label: "Settings", to: "/settings" },
   ];
 

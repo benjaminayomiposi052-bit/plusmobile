@@ -12,6 +12,7 @@ import Auth from "./pages/Auth.tsx";
 import Profile from "./pages/Profile.tsx";
 import Messages from "./pages/Messages.tsx";
 import Settings from "./pages/Settings.tsx";
+import AIAssistant from "./pages/AIAssistant.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -33,6 +34,7 @@ const App = () => (
               <Route path="/messages" element={<Messages />} />
               <Route path="/messages/:username" element={<Messages />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/ai/:section" element={<AIAssistant />} />
               </Route>
             </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
