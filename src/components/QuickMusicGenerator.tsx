@@ -6,14 +6,31 @@ import { Music, Loader2, Play, Pause, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 const MAX = 300;
+
+const STYLES: { key: string; label: string; hint: string }[] = [
+  { key: "gospel", label: "Gospel", hint: "uplifting gospel choir with organ, soulful vocals, hand claps" },
+  { key: "hiphop", label: "Hip-hop", hint: "boom-bap hip-hop beat with punchy drums, deep 808 bass, vinyl crackle" },
+  { key: "trap", label: "Trap", hint: "modern trap beat with rolling hi-hats, hard 808s, dark synth" },
+  { key: "rnb", label: "R&B", hint: "smooth R&B groove with mellow keys, slow swung drums, lush pads" },
+  { key: "afrobeats", label: "Afrobeats", hint: "afrobeats rhythm with log drums, syncopated percussion, warm bass" },
+  { key: "reggaeton", label: "Reggaeton", hint: "reggaeton dembow beat with catchy synth hook, latin percussion" },
+  { key: "lofi", label: "Lo-fi", hint: "lo-fi hip-hop beat with soft piano, vinyl crackle, mellow drums" },
+  { key: "pop", label: "Pop", hint: "bright pop production with catchy melody, punchy drums, sparkling synths" },
+  { key: "rock", label: "Rock", hint: "energetic rock with driving electric guitars, live drums, big chorus" },
+  { key: "edm", label: "EDM", hint: "festival EDM drop with powerful synths, four-on-the-floor kick, build-ups" },
+  { key: "jazz", label: "Jazz", hint: "smooth jazz with upright bass, brushed drums, warm saxophone" },
+  { key: "classical", label: "Classical", hint: "cinematic classical orchestra with strings, piano, emotional swell" },
+];
 
 const QuickMusicGenerator = () => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [duration, setDuration] = useState(20);
+  const [style, setStyle] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [usedPrompt, setUsedPrompt] = useState<string | null>(null);
@@ -21,8 +38,14 @@ const QuickMusicGenerator = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const generate = async () => {
-    const p = prompt.trim();
-    if (!p) return;
+    const base = prompt.trim();
+    const styleDef = STYLES.find((s) => s.key === style);
+    const p = styleDef
+      ? base
+        ? `${styleDef.hint}. ${base}`
+        : styleDef.hint
+      : base;
+    if (!p || p.length < 3) return;
     if (!user) {
       toast.error("Sign in to generate music");
       return;
@@ -100,12 +123,41 @@ const QuickMusicGenerator = () => {
         <Input
           value={prompt}
           onChange={(e) => setPrompt(e.target.value.slice(0, MAX))}
-          placeholder="e.g. dreamy lo-fi beat with soft piano and rain"
+          placeholder={
+            style
+              ? "Add details (optional) — e.g. about love, hopeful mood…"
+              : "e.g. dreamy lo-fi beat with soft piano and rain"
+          }
           className="h-10 rounded-full border-0 bg-white/15 text-primary-foreground placeholder:text-primary-foreground/70 focus-visible:ring-1 focus-visible:ring-white/50"
           onKeyDown={(e) => {
             if (e.key === "Enter" && !generating) generate();
           }}
         />
+
+        <div>
+          <p className="mb-1.5 text-xs opacity-90">Pick a style</p>
+          <div className="flex flex-wrap gap-1.5">
+            {STYLES.map((s) => {
+              const active = style === s.key;
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  onClick={() => setStyle(active ? null : s.key)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium transition-all active:scale-95",
+                    active
+                      ? "bg-white text-foreground shadow-sm"
+                      : "bg-white/15 text-primary-foreground hover:bg-white/25",
+                  )}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="flex items-center justify-between gap-2 text-sm">
           <label className="flex items-center gap-2">
             <span className="opacity-90">Length</span>
@@ -124,7 +176,7 @@ const QuickMusicGenerator = () => {
           <Button
             type="button"
             onClick={generate}
-            disabled={generating || prompt.trim().length < 3}
+            disabled={generating || (!style && prompt.trim().length < 3)}
             className="rounded-full bg-white text-foreground hover:bg-white/90"
             size="sm"
           >
