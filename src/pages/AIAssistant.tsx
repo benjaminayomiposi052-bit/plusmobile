@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { Send, Sparkles, Users, Music, Store, Video, Bookmark, Calendar, Loader2 } from "lucide-react";
+import { Send, Sparkles, Users, Music, Store, Video, Bookmark, Calendar, Loader2, Play, Pause, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -96,11 +97,182 @@ const SECTIONS: Record<SectionKey, {
 const isSection = (s: string | undefined): s is SectionKey =>
   !!s && s in SECTIONS;
 
+type Track = {
+  id: number;
+  title: string;
+  artist: string;
+  artwork: string;
+  preview: string;
+};
+
+const GENRES = [
+  "Gospel", "Hip-hop", "R&B", "Afrobeats", "Reggaeton",
+  "Lo-fi", "Pop", "Rock", "EDM", "Jazz", "Classical", "Trap",
+];
+
+const MusicGenerator = () => {
+  const [query, setQuery] = useState("");
+  const [genre, setGenre] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [playingId, setPlayingId] = useState<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const run = async () => {
+    const term = [genre, query.trim()].filter(Boolean).join(" ").trim();
+    if (!term) return;
+    setLoading(true);
+    try {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=24`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Search failed");
+      const data = await res.json();
+      const list: Track[] = (data.results || [])
+        .filter((r: any) => r.previewUrl)
+        .map((r: any) => ({
+          id: r.trackId,
+          title: r.trackName,
+          artist: r.artistName,
+          artwork: (r.artworkUrl100 || "").replace("100x100", "300x300"),
+          preview: r.previewUrl,
+        }));
+      setTracks(list);
+      if (list.length === 0) toast.info("No tracks found — try a different vibe");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to load music");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const playTrack = (t: Track) => {
+    if (playingId === t.id && audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setPlayingId(null);
+      return;
+    }
+    audioRef.current?.pause();
+    const a = new Audio(t.preview);
+    audioRef.current = a;
+    a.play().catch(() => toast.error("Couldn't play preview"));
+    a.onended = () => setPlayingId(null);
+    setPlayingId(t.id);
+  };
+
+  useEffect(() => () => { audioRef.current?.pause(); }, []);
+
+  return (
+    <div className="flex h-[calc(100vh-7rem)] flex-col">
+      <Card className="mb-3 flex items-center gap-3 p-4">
+        <span
+          className="flex h-11 w-11 items-center justify-center rounded-2xl text-primary-foreground shadow-[var(--shadow-glow)]"
+          style={{ backgroundImage: "var(--gradient-warm)" }}
+        >
+          <Music className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg font-bold">Music</h1>
+          <p className="truncate text-xs text-muted-foreground">Generate real songs from any genre</p>
+        </div>
+      </Card>
+
+      <Card className="mb-3 space-y-3 p-4">
+        <div className="flex gap-2">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !loading) run(); }}
+            placeholder="Song, artist, or vibe…"
+            className="h-11 rounded-full"
+          />
+          <Button
+            type="button"
+            onClick={run}
+            disabled={loading || (!genre && query.trim().length < 2)}
+            className="h-11 rounded-full px-5"
+          >
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+            <span className="ml-1">Generate</span>
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {GENRES.map((g) => {
+            const active = genre === g;
+            return (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGenre(active ? null : g)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-medium transition-all active:scale-95",
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-foreground hover:bg-secondary/80",
+                )}
+              >
+                {g}
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card className="flex-1 overflow-y-auto p-3">
+        {tracks.length === 0 ? (
+          <div className="grid h-full place-items-center text-center text-sm text-muted-foreground">
+            <div>
+              <Music className="mx-auto mb-2 h-8 w-8 opacity-50" />
+              Pick a genre or type something, then hit Generate.
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {tracks.map((t) => {
+              const isPlaying = playingId === t.id;
+              return (
+                <div
+                  key={t.id}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-card p-2 transition-colors hover:bg-secondary/50"
+                >
+                  {t.artwork && (
+                    <img
+                      src={t.artwork}
+                      alt={t.title}
+                      className="h-14 w-14 shrink-0 rounded-md object-cover"
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{t.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">{t.artist}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => playTrack(t)}
+                    aria-label={isPlaying ? "Pause" : "Play"}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform hover:scale-105 active:scale-95"
+                  >
+                    {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+};
+
 const AIAssistant = () => {
   const { section } = useParams<{ section: string }>();
 
   if (!isSection(section)) {
     return <Navigate to="/ai/friends" replace />;
+  }
+
+  if (section === "music") {
+    return <MusicGenerator />;
   }
 
   const config = SECTIONS[section];
