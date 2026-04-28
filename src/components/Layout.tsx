@@ -57,12 +57,12 @@ const Layout = () => {
   const displayName = profile?.display_name || profile?.username || "You";
   const leftLinks = [
     { icon: UserIcon, label: displayName, to: profile?.username ? `/u/${profile.username}` : "#" },
-    { icon: Sparkles, label: "Friends AI", to: "/ai/friends" },
-    { icon: Music, label: "Music AI", to: "/ai/music" },
-    { icon: Store, label: "Marketplace AI", to: "/ai/marketplace" },
-    { icon: Video, label: "Watch AI", to: "/ai/watch" },
-    { icon: Bookmark, label: "Saved AI", to: "/ai/saved" },
-    { icon: Calendar, label: "Events AI", to: "/ai/events" },
+    { icon: Sparkles, label: "Friends", to: "/ai/friends" },
+    { icon: Music, label: "Music", to: "/ai/music" },
+    { icon: Store, label: "Marketplace", to: "/ai/marketplace" },
+    { icon: Video, label: "Watch", to: "/ai/watch" },
+    { icon: Bookmark, label: "Saved", to: "/ai/saved" },
+    { icon: Calendar, label: "Events", to: "/ai/events" },
     { icon: SettingsIcon, label: "Settings", to: "/settings" },
   ];
 
@@ -103,14 +103,14 @@ const Layout = () => {
                 <Home className="h-6 w-6" />
               </Link>
             </Button>
-            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
-              <Music className="h-6 w-6" />
+            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
+              <Link to="/ai/music" aria-label="Music"><Music className="h-6 w-6" /></Link>
             </Button>
-            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
-              <Users className="h-6 w-6" />
+            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
+              <Link to="/ai/friends" aria-label="Friends"><Users className="h-6 w-6" /></Link>
             </Button>
-            <Button variant="ghost" size="lg" className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
-              <Video className="h-6 w-6" />
+            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
+              <Link to="/ai/watch" aria-label="Watch"><Video className="h-6 w-6" /></Link>
             </Button>
           </nav>
 
