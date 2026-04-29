@@ -14,7 +14,7 @@ const MAX = 500;
 const MUSIC_PROMPT_MAX = 120;
 
 type Track = {
-  id: number;
+  id: string;
   title: string;
   artist: string;
   artwork: string;
@@ -39,7 +39,7 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
   const [musicPrompt, setMusicPrompt] = useState("");
   const [searching, setSearching] = useState(false);
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [playingId, setPlayingId] = useState<number | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioPromptUsed, setAudioPromptUsed] = useState<string | null>(null);
@@ -102,18 +102,18 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
     if (term.length < 2) return;
     setSearching(true);
     try {
-      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=12`;
+      const url = `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(term)}&limit=15&app_name=plus`;
       const res = await fetch(url);
       if (!res.ok) throw new Error("Search failed");
       const data = await res.json();
-      const list: Track[] = (data.results || [])
-        .filter((r: any) => r.previewUrl)
+      const list: Track[] = (data.data || [])
+        .filter((r: any) => r.id && !r.is_delete)
         .map((r: any) => ({
-          id: r.trackId,
-          title: r.trackName,
-          artist: r.artistName,
-          artwork: (r.artworkUrl100 || "").replace("100x100", "200x200"),
-          preview: r.previewUrl,
+          id: r.id,
+          title: r.title,
+          artist: r.user?.name || r.user?.handle || "Unknown",
+          artwork: r.artwork?.["150x150"] || r.artwork?.["480x480"] || "",
+          preview: `https://discoveryprovider.audius.co/v1/tracks/${r.id}/stream?app_name=plus`,
         }));
       setTracks(list);
       if (list.length === 0) toast.info("No results — try another search");
