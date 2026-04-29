@@ -24,6 +24,14 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import SuggestionsWidget from "@/components/SuggestionsWidget";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import SideChat from "@/components/SideChat";
 
 interface ProfileLite {
   username: string;
@@ -38,6 +46,7 @@ const Layout = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileLite | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -117,11 +126,26 @@ const Layout = () => {
           {/* Right: actions */}
           <div className="flex flex-1 items-center justify-end gap-1">
             <ThemeSwitcher />
-            <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full hover:bg-primary/15" asChild>
-              <Link to="/messages" aria-label="Messages">
-                <MessageCircle className="h-5 w-5" />
-              </Link>
-            </Button>
+            <Sheet open={chatOpen} onOpenChange={setChatOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="h-10 w-10 rounded-full hover:bg-primary/15"
+                  aria-label="Messages"
+                >
+                  <MessageCircle className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
+                <SheetHeader className="border-b border-border p-3">
+                  <SheetTitle>Chats</SheetTitle>
+                </SheetHeader>
+                <div className="flex-1 min-h-0">
+                  <SideChat onClose={() => setChatOpen(false)} />
+                </div>
+              </SheetContent>
+            </Sheet>
             <Button variant="secondary" size="icon" className="relative h-10 w-10 rounded-full hover:bg-primary/15">
               <Bell className="h-5 w-5" />
               <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
