@@ -75,7 +75,7 @@ const Layout = () => {
             <Link
               to="/"
               className="group flex items-center gap-2"
-              aria-label="Pulse home"
+              aria-label="plus home"
             >
               <span
                 className="relative flex h-10 w-10 items-center justify-center rounded-2xl text-primary-foreground shadow-[var(--shadow-glow)] transition-transform group-hover:scale-105"
@@ -84,7 +84,7 @@ const Layout = () => {
                 <Sparkles className="h-5 w-5" />
               </span>
               <span className="hidden text-xl font-black tracking-tight gradient-text sm:block">
-                Pulse
+                plus
               </span>
             </Link>
             <div className="relative hidden sm:block">
@@ -179,7 +179,7 @@ const Layout = () => {
             <SuggestionsWidget />
             <Card className="p-4">
               <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
-                Trending on Pulse
+                Trending on plus
               </h3>
               <div className="space-y-2">
                 {[

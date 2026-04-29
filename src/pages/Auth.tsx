@@ -57,10 +57,10 @@ const Auth = () => {
             className="text-5xl font-black md:text-7xl bg-clip-text text-transparent"
             style={{ backgroundImage: "var(--gradient-warm)" }}
           >
-            pulse
+            plus
           </h1>
           <p className="mt-2 max-w-md text-xl text-foreground md:text-2xl">
-            Connect with friends and the world around you on Pulse.
+            Connect with friends and the world around you on plus.
           </p>
         </div>
         <Card className="w-full max-w-md justify-self-center p-6 shadow-[var(--shadow-elegant)] md:justify-self-end">
