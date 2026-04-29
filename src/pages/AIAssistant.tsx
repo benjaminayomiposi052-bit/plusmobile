@@ -98,11 +98,12 @@ const isSection = (s: string | undefined): s is SectionKey =>
   !!s && s in SECTIONS;
 
 type Track = {
-  id: number;
+  id: string;
   title: string;
   artist: string;
   artwork: string;
   preview: string;
+  duration: number;
 };
 
 const GENRES = [
@@ -115,7 +116,7 @@ const MusicGenerator = () => {
   const [genre, setGenre] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [playingId, setPlayingId] = useState<number | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const run = async () => {
@@ -123,18 +124,19 @@ const MusicGenerator = () => {
     if (!term) return;
     setLoading(true);
     try {
-      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=24`;
+      const url = `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(term)}&limit=24&app_name=plus`;
       const res = await fetch(url);
       if (!res.ok) throw new Error("Search failed");
       const data = await res.json();
-      const list: Track[] = (data.results || [])
-        .filter((r: any) => r.previewUrl)
+      const list: Track[] = (data.data || [])
+        .filter((r: any) => r.id && !r.is_delete)
         .map((r: any) => ({
-          id: r.trackId,
-          title: r.trackName,
-          artist: r.artistName,
-          artwork: (r.artworkUrl100 || "").replace("100x100", "300x300"),
-          preview: r.previewUrl,
+          id: r.id,
+          title: r.title,
+          artist: r.user?.name || r.user?.handle || "Unknown",
+          artwork: r.artwork?.["480x480"] || r.artwork?.["150x150"] || "",
+          preview: `https://discoveryprovider.audius.co/v1/tracks/${r.id}/stream?app_name=plus`,
+          duration: r.duration || 0,
         }));
       setTracks(list);
       if (list.length === 0) toast.info("No tracks found — try a different vibe");
@@ -244,7 +246,10 @@ const MusicGenerator = () => {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{t.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{t.artist}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {t.artist}
+                      {t.duration ? ` • ${Math.floor(t.duration / 60)}:${String(t.duration % 60).padStart(2, "0")}` : ""}
+                    </p>
                   </div>
                   <button
                     type="button"
