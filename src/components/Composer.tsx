@@ -6,11 +6,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Image as ImageIcon, Smile, Video, Music, X, Loader2 } from "lucide-react";
+import { Image as ImageIcon, Smile, Video, Music, X, Loader2, Search, Play, Pause } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useRef } from "react";
 
 const MAX = 500;
-const MUSIC_PROMPT_MAX = 300;
+const MUSIC_PROMPT_MAX = 120;
+
+type Track = {
+  id: number;
+  title: string;
+  artist: string;
+  artwork: string;
+  preview: string;
+};
 
 interface ProfileLite {
   username: string;
@@ -28,10 +37,16 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
   const [profile, setProfile] = useState<ProfileLite | null>(null);
   const [musicMode, setMusicMode] = useState(false);
   const [musicPrompt, setMusicPrompt] = useState("");
-  const [duration, setDuration] = useState(20);
-  const [generating, setGenerating] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [playingId, setPlayingId] = useState<number | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioPromptUsed, setAudioPromptUsed] = useState<string | null>(null);
+  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaKind, setMediaKind] = useState<"image" | "video" | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -46,8 +61,12 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
   const submit = async () => {
     if (!user) return;
     const trimmed = content.trim();
-    if (!trimmed && !audioUrl) return;
+    if (!trimmed && !audioUrl && !mediaUrl) return;
     setSubmitting(true);
+    const captionParts: string[] = [];
+    if (trimmed) captionParts.push(trimmed);
+    if (mediaUrl) captionParts.push(`${mediaKind === "video" ? "🎥" : "🖼️"} ${mediaUrl}`);
+    const finalContent = captionParts.join("\n\n") || null;
     const payload: {
       user_id: string;
       content: string | null;
@@ -55,7 +74,7 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
       audio_prompt?: string;
     } = {
       user_id: user.id,
-      content: trimmed ? trimmed : null,
+      content: finalContent,
     };
     if (audioUrl) {
       payload.audio_url = audioUrl;
@@ -72,32 +91,96 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
     setAudioPromptUsed(null);
     setMusicPrompt("");
     setMusicMode(false);
+    setTracks([]);
+    setMediaUrl(null);
+    setMediaKind(null);
     onPosted?.();
   };
 
-  const generateMusic = async () => {
-    const prompt = musicPrompt.trim();
-    if (!prompt) return;
-    setGenerating(true);
+  const searchMusic = async () => {
+    const term = musicPrompt.trim();
+    if (term.length < 2) return;
+    setSearching(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-music", {
-        body: { prompt, duration_seconds: duration },
-      });
-      if (error) throw error;
-      if (!data?.audio_url) throw new Error("No audio returned");
-      setAudioUrl(data.audio_url as string);
-      setAudioPromptUsed(prompt);
-      toast.success("Track ready! Add a caption and post it.");
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=12`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Search failed");
+      const data = await res.json();
+      const list: Track[] = (data.results || [])
+        .filter((r: any) => r.previewUrl)
+        .map((r: any) => ({
+          id: r.trackId,
+          title: r.trackName,
+          artist: r.artistName,
+          artwork: (r.artworkUrl100 || "").replace("100x100", "200x200"),
+          preview: r.previewUrl,
+        }));
+      setTracks(list);
+      if (list.length === 0) toast.info("No results — try another search");
     } catch (e: any) {
-      toast.error(e.message || "Failed to generate music");
+      toast.error(e.message || "Failed to search music");
     } finally {
-      setGenerating(false);
+      setSearching(false);
     }
+  };
+
+  const togglePreview = (t: Track) => {
+    if (playingId === t.id && previewAudioRef.current && !previewAudioRef.current.paused) {
+      previewAudioRef.current.pause();
+      setPlayingId(null);
+      return;
+    }
+    if (previewAudioRef.current) previewAudioRef.current.pause();
+    const a = new Audio(t.preview);
+    previewAudioRef.current = a;
+    a.play().catch(() => toast.error("Couldn't play preview"));
+    a.onended = () => setPlayingId(null);
+    setPlayingId(t.id);
+  };
+
+  const attachTrack = (t: Track) => {
+    if (previewAudioRef.current) previewAudioRef.current.pause();
+    setPlayingId(null);
+    setAudioUrl(t.preview);
+    setAudioPromptUsed(`${t.title} — ${t.artist}`);
+    toast.success("Track attached!");
   };
 
   const removeAudio = () => {
     setAudioUrl(null);
     setAudioPromptUsed(null);
+  };
+
+  const handleFilePick = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    kind: "image" | "video",
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !user) return;
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("File too large (max 25MB)");
+      return;
+    }
+    const ext = file.name.split(".").pop() || (kind === "video" ? "mp4" : "jpg");
+    const path = `${user.id}/${Date.now()}.${ext}`;
+    const bucket = kind === "video" ? "story-videos" : "post-audio";
+    const { error: upErr } = await supabase.storage.from(bucket).upload(path, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (upErr) {
+      toast.error(upErr.message);
+      return;
+    }
+    const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60 * 24 * 365);
+    if (!signed?.signedUrl) {
+      toast.error("Couldn't read uploaded file");
+      return;
+    }
+    setMediaUrl(signed.signedUrl);
+    setMediaKind(kind);
+    toast.success(`${kind === "video" ? "Video" : "Photo"} attached`);
   };
 
   const name = profile?.display_name || profile?.username || "You";
@@ -123,6 +206,25 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
         />
       </div>
 
+      {mediaUrl && (
+        <div className="mt-3 relative overflow-hidden rounded-2xl bg-secondary">
+          {mediaKind === "video" ? (
+            <video src={mediaUrl} controls playsInline className="w-full max-h-[420px] object-contain bg-black" />
+          ) : (
+            <img src={mediaUrl} alt="attachment" className="w-full max-h-[420px] object-contain" />
+          )}
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            onClick={() => { setMediaUrl(null); setMediaKind(null); }}
+            className="absolute right-2 top-2 h-7 w-7 rounded-full"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
       {(musicMode || audioUrl) && (
         <div
           className="mt-3 rounded-2xl p-4"
@@ -147,13 +249,13 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
           ) : (
             <div className="space-y-2 text-primary-foreground">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold">Generate a track</span>
+                <span className="text-sm font-semibold">Find a song</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   onClick={() => setMusicMode(false)}
-                  disabled={generating}
+                  disabled={searching}
                   className="h-7 w-7 rounded-full text-primary-foreground hover:bg-white/20"
                 >
                   <X className="h-4 w-4" />
@@ -162,42 +264,61 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
               <Input
                 value={musicPrompt}
                 onChange={(e) => setMusicPrompt(e.target.value.slice(0, MUSIC_PROMPT_MAX))}
-                placeholder="e.g. dreamy lo-fi beat with soft piano and rain"
+                placeholder="Search song, artist, or vibe…"
                 className="h-10 rounded-full border-0 bg-white/15 text-primary-foreground placeholder:text-primary-foreground/70 focus-visible:ring-1 focus-visible:ring-white/50"
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); searchMusic(); } }}
               />
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <label className="flex items-center gap-2">
-                  <span className="opacity-90">Length</span>
-                  <select
-                    value={duration}
-                    onChange={(e) => setDuration(Number(e.target.value))}
-                    className="rounded-full bg-white/15 px-2 py-1 text-primary-foreground"
-                  >
-                    <option value={10} className="text-foreground">10s</option>
-                    <option value={20} className="text-foreground">20s</option>
-                    <option value={30} className="text-foreground">30s</option>
-                    <option value={45} className="text-foreground">45s</option>
-                    <option value={60} className="text-foreground">60s</option>
-                  </select>
-                </label>
+              <div className="flex items-center justify-end gap-2 text-sm">
                 <Button
                   type="button"
-                  onClick={generateMusic}
-                  disabled={generating || musicPrompt.trim().length < 3}
+                  onClick={searchMusic}
+                  disabled={searching || musicPrompt.trim().length < 2}
                   className="rounded-full bg-white text-foreground hover:bg-white/90"
                   size="sm"
                 >
-                  {generating ? (
+                  {searching ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" /> Generating…
+                      <Loader2 className="h-4 w-4 animate-spin" /> Searching…
                     </>
                   ) : (
                     <>
-                      <Music className="h-4 w-4" /> Generate
+                      <Search className="h-4 w-4" /> Search
                     </>
                   )}
                 </Button>
               </div>
+              {tracks.length > 0 && (
+                <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                  {tracks.map((t) => {
+                    const isPlaying = playingId === t.id;
+                    return (
+                      <div key={t.id} className="flex items-center gap-2 rounded-xl bg-white/15 p-2">
+                        <button
+                          type="button"
+                          onClick={() => togglePreview(t)}
+                          aria-label={isPlaying ? "Pause" : "Play"}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-foreground"
+                        >
+                          {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+                        </button>
+                        {t.artwork && <img src={t.artwork} alt="" className="h-9 w-9 shrink-0 rounded-md object-cover" loading="lazy" />}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">{t.title}</p>
+                          <p className="truncate text-[11px] opacity-90">{t.artist}</p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => attachTrack(t)}
+                          className="h-8 shrink-0 rounded-full bg-white text-foreground hover:bg-white/90"
+                        >
+                          Attach
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -205,17 +326,45 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
 
       <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
         <div className="flex flex-wrap items-center gap-1">
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+          <input
+            ref={videoInputRef}
+            type="file"
+            accept="video/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => handleFilePick(e, "video")}
+          />
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handleFilePick(e, "image")}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => videoInputRef.current?.click()}
+            className="text-muted-foreground hover:text-foreground"
+          >
             <Video className="h-5 w-5 text-destructive" />
             <span className="hidden sm:inline">Live video</span>
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => photoInputRef.current?.click()}
+            className="text-muted-foreground hover:text-foreground"
+          >
             <ImageIcon className="h-5 w-5 text-[hsl(140_60%_45%)]" />
             <span className="hidden sm:inline">Photo</span>
           </Button>
           <Button
             variant="ghost"
             size="sm"
+            type="button"
             onClick={() => setMusicMode((m) => !m)}
             disabled={!!audioUrl}
             className="text-muted-foreground hover:text-foreground"
@@ -234,7 +383,7 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
           </span>
           <Button
             onClick={submit}
-            disabled={(!content.trim() && !audioUrl) || submitting || generating}
+            disabled={(!content.trim() && !audioUrl && !mediaUrl) || submitting || searching}
             size="sm"
             className="rounded-full px-5"
           >
