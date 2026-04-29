@@ -21,7 +21,7 @@ const SECTIONS: Record<SectionKey, {
   greeting: string;
 }> = {
   friends: {
-    title: "Friends AI",
+    title: "Friends",
     tagline: "Grow and nurture your circle",
     icon: Users,
     greeting: "Hey! I can help you find new friends, draft DMs, or plan something fun. What's on your mind?",
@@ -33,7 +33,7 @@ const SECTIONS: Record<SectionKey, {
     ],
   },
   music: {
-    title: "Music AI",
+    title: "Music",
     tagline: "Discover, create, and learn",
     icon: Music,
     greeting: "Let's talk music. Want recommendations, a generation prompt, or a bit of theory?",
@@ -45,7 +45,7 @@ const SECTIONS: Record<SectionKey, {
     ],
   },
   marketplace: {
-    title: "Marketplace AI",
+    title: "Marketplace",
     tagline: "Buy smarter, sell faster",
     icon: Store,
     greeting: "I can write listings, suggest pricing, or help you negotiate. What are we selling or hunting for?",
@@ -57,7 +57,7 @@ const SECTIONS: Record<SectionKey, {
     ],
   },
   watch: {
-    title: "Watch AI",
+    title: "Watch",
     tagline: "Find your next obsession",
     icon: Video,
     greeting: "Tell me your mood and I'll find something to watch.",
@@ -69,7 +69,7 @@ const SECTIONS: Record<SectionKey, {
     ],
   },
   saved: {
-    title: "Saved AI",
+    title: "Saved",
     tagline: "Make your saves work for you",
     icon: Bookmark,
     greeting: "Drop in titles or topics you've saved and I'll organize, summarize, or turn them into actions.",
@@ -81,7 +81,7 @@ const SECTIONS: Record<SectionKey, {
     ],
   },
   events: {
-    title: "Events AI",
+    title: "Events",
     tagline: "Plan it, fill it, run it",
     icon: Calendar,
     greeting: "Planning something? I'll help with invites, agendas, and promo.",

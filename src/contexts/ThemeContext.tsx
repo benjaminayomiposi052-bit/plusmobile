@@ -1,6 +1,16 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
-export type ThemeId = "sunset" | "daybreak" | "midnight" | "forest";
+export type ThemeId =
+  | "sunset"
+  | "daybreak"
+  | "midnight"
+  | "forest"
+  | "lavender"
+  | "ocean"
+  | "rose"
+  | "amber"
+  | "mono"
+  | "neon";
 
 export interface ThemeOption {
   id: ThemeId;
@@ -33,6 +43,42 @@ export const THEMES: ThemeOption[] = [
     name: "Forest",
     description: "Earthy green with lime glow",
     swatch: "linear-gradient(135deg, hsl(142 70% 50%), hsl(80 80% 55%))",
+  },
+  {
+    id: "lavender",
+    name: "Lavender",
+    description: "Soft violet with pastel glow",
+    swatch: "linear-gradient(135deg, hsl(270 80% 65%), hsl(310 80% 70%))",
+  },
+  {
+    id: "ocean",
+    name: "Ocean",
+    description: "Teal currents on deep navy",
+    swatch: "linear-gradient(135deg, hsl(180 85% 50%), hsl(210 90% 55%))",
+  },
+  {
+    id: "rose",
+    name: "Rose Gold",
+    description: "Blush pink with golden warmth",
+    swatch: "linear-gradient(135deg, hsl(345 80% 65%), hsl(30 90% 65%))",
+  },
+  {
+    id: "amber",
+    name: "Amber Dusk",
+    description: "Honey amber on warm charcoal",
+    swatch: "linear-gradient(135deg, hsl(38 95% 55%), hsl(15 90% 55%))",
+  },
+  {
+    id: "mono",
+    name: "Mono",
+    description: "Pure greyscale minimal",
+    swatch: "linear-gradient(135deg, hsl(0 0% 30%), hsl(0 0% 70%))",
+  },
+  {
+    id: "neon",
+    name: "Neon",
+    description: "Electric green on jet black",
+    swatch: "linear-gradient(135deg, hsl(140 100% 55%), hsl(180 100% 55%))",
   },
 ];
 
