@@ -222,12 +222,15 @@ const QuickMusicGenerator = () => {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{t.title}</p>
-                    <p className="truncate text-[11px] opacity-90">{t.artist}</p>
+                    <p className="truncate text-[11px] opacity-90">
+                      {t.artist}
+                      {t.duration ? ` • ${Math.floor(t.duration / 60)}:${String(t.duration % 60).padStart(2, "0")}` : ""}
+                    </p>
                   </div>
                 </div>
               );
             })}
-            <p className="pt-1 text-center text-[10px] opacity-80">30-second previews via iTunes</p>
+            <p className="pt-1 text-center text-[10px] opacity-80">Full tracks via Audius</p>
           </div>
         )}
       </div>
