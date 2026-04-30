@@ -16,7 +16,7 @@ const Feed = () => {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("posts")
-      .select("id, content, created_at, user_id, audio_url, audio_prompt, plays_count, profiles!posts_user_id_profiles_fkey(username, display_name, avatar_url)")
+      .select("id, content, created_at, user_id, audio_url, audio_prompt, plays_count, media_url, media_kind, feeling, profiles!posts_user_id_profiles_fkey(username, display_name, avatar_url)")
       .order("created_at", { ascending: false })
       .limit(50);
     if (!error && data) {
@@ -28,6 +28,9 @@ const Feed = () => {
         audio_url: p.audio_url,
         audio_prompt: p.audio_prompt,
         plays_count: p.plays_count,
+        media_url: p.media_url,
+        media_kind: p.media_kind,
+        feeling: p.feeling,
         author: p.profiles,
       }));
       setPosts(rows);
@@ -55,6 +58,9 @@ const Feed = () => {
             audio_url: string | null;
             audio_prompt: string | null;
             plays_count: number | null;
+            media_url: string | null;
+            media_kind: string | null;
+            feeling: string | null;
           };
           const { data: profile } = await supabase
             .from("profiles")

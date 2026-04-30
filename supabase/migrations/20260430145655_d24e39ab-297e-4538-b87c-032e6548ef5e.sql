@@ -1,0 +1,4 @@
+ALTER TABLE public.posts
+  ADD COLUMN IF NOT EXISTS media_url TEXT,
+  ADD COLUMN IF NOT EXISTS media_kind TEXT,
+  ADD COLUMN IF NOT EXISTS feeling TEXT;

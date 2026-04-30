@@ -18,6 +18,9 @@ export interface PostWithAuthor {
   audio_url?: string | null;
   audio_prompt?: string | null;
   plays_count?: number | null;
+  media_url?: string | null;
+  media_kind?: string | null;
+  feeling?: string | null;
   author?: {
     username: string;
     display_name: string | null;
@@ -207,6 +210,9 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
         <div className="min-w-0 flex-1">
           <Link to={`/u/${username}`} className="block truncate text-[15px] font-semibold hover:underline">
             {name}
+            {post.feeling && (
+              <span className="ml-1 font-normal text-muted-foreground">is feeling {post.feeling}</span>
+            )}
           </Link>
           <div className="text-xs text-muted-foreground">
             {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })} · @{username}
@@ -217,6 +223,15 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
         <p className="whitespace-pre-wrap break-words px-4 pb-3 pt-2 text-[15px] leading-relaxed text-foreground">
           {post.content}
         </p>
+      )}
+      {post.media_url && (
+        <div className="mx-4 mb-3 overflow-hidden rounded-2xl bg-secondary">
+          {post.media_kind === "video" ? (
+            <video src={post.media_url} controls playsInline className="w-full max-h-[520px] bg-black object-contain" />
+          ) : (
+            <img src={post.media_url} alt="post attachment" className="w-full max-h-[520px] object-contain" loading="lazy" />
+          )}
+        </div>
       )}
       {post.audio_url && (
         <div
