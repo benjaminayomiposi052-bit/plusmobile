@@ -227,7 +227,14 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
       {post.media_url && (
         <div className="mx-4 mb-3 overflow-hidden rounded-2xl bg-secondary">
           {post.media_kind === "video" ? (
-            <video src={post.media_url} controls playsInline className="w-full max-h-[520px] bg-black object-contain" />
+            <video
+              src={post.media_url}
+              controls
+              playsInline
+              preload="metadata"
+              controlsList="nodownload"
+              className="w-full max-h-[600px] bg-black object-contain"
+            />
           ) : (
             <img src={post.media_url} alt="post attachment" className="w-full max-h-[520px] object-contain" loading="lazy" />
           )}
