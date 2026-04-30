@@ -68,7 +68,12 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
-  const liveVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const liveStreamRef = useRef<MediaStream | null>(null);
+  const liveVideoElRef = useRef<HTMLVideoElement | null>(null);
+  const liveRecorderRef = useRef<MediaRecorder | null>(null);
+  const liveChunksRef = useRef<Blob[]>([]);
+  const [liveOpen, setLiveOpen] = useState(false);
+  const [liveRecording, setLiveRecording] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -257,6 +262,106 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
     setUploadProgress(100);
     setTimeout(() => { setUploading(false); setUploadProgress(0); }, 400);
     toast.success(`${kind === "video" ? "Video" : "Photo"} ready to post`);
+  };
+
+  const uploadVideoBlob = async (file: File) => {
+    if (!user) return;
+    const path = `${user.id}/${Date.now()}.webm`;
+    const bucket = "story-videos";
+    const localUrl = URL.createObjectURL(file);
+    setMediaUrl(localUrl);
+    setMediaKind("video");
+    setUploading(true);
+    setUploadProgress(10);
+    const ticker = setInterval(() => {
+      setUploadProgress((p) => (p < 85 ? p + Math.random() * 8 : p));
+    }, 400);
+    const { error: upErr } = await supabase.storage.from(bucket).upload(path, file, {
+      contentType: file.type || "video/webm",
+      upsert: false,
+    });
+    clearInterval(ticker);
+    if (upErr) {
+      setUploading(false); setUploadProgress(0); setMediaUrl(null); setMediaKind(null);
+      URL.revokeObjectURL(localUrl);
+      toast.error(upErr.message);
+      return;
+    }
+    setUploadProgress(95);
+    const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60 * 24 * 365);
+    if (!signed?.signedUrl) {
+      setUploading(false); setUploadProgress(0);
+      toast.error("Couldn't read uploaded video");
+      return;
+    }
+    URL.revokeObjectURL(localUrl);
+    setMediaUrl(signed.signedUrl);
+    setUploadProgress(100);
+    setTimeout(() => { setUploading(false); setUploadProgress(0); }, 400);
+    toast.success("Live video ready to post");
+  };
+
+  const stopLiveStream = () => {
+    liveStreamRef.current?.getTracks().forEach((t) => t.stop());
+    liveStreamRef.current = null;
+  };
+
+  const openLiveCamera = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast.error("Live camera not supported on this device");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: true,
+      });
+      liveStreamRef.current = stream;
+      setLiveOpen(true);
+      setTimeout(() => {
+        if (liveVideoElRef.current) {
+          liveVideoElRef.current.srcObject = stream;
+          liveVideoElRef.current.play().catch(() => {});
+        }
+      }, 50);
+    } catch (e: any) {
+      toast.error(e?.message || "Camera access denied");
+    }
+  };
+
+  const startLiveRecording = () => {
+    const stream = liveStreamRef.current;
+    if (!stream) return;
+    liveChunksRef.current = [];
+    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+      ? "video/webm;codecs=vp9,opus"
+      : MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+      ? "video/webm;codecs=vp8,opus"
+      : "video/webm";
+    const rec = new MediaRecorder(stream, { mimeType: mime });
+    rec.ondataavailable = (ev) => { if (ev.data.size > 0) liveChunksRef.current.push(ev.data); };
+    rec.onstop = async () => {
+      const blob = new Blob(liveChunksRef.current, { type: mime });
+      const file = new File([blob], `live-${Date.now()}.webm`, { type: mime });
+      stopLiveStream();
+      setLiveOpen(false);
+      setLiveRecording(false);
+      await uploadVideoBlob(file);
+    };
+    liveRecorderRef.current = rec;
+    rec.start();
+    setLiveRecording(true);
+  };
+
+  const stopLiveRecording = () => {
+    liveRecorderRef.current?.stop();
+  };
+
+  const cancelLive = () => {
+    try { liveRecorderRef.current?.stop(); } catch {}
+    stopLiveStream();
+    setLiveRecording(false);
+    setLiveOpen(false);
   };
 
   const name = profile?.display_name || profile?.username || "You";
@@ -457,14 +562,6 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
             onChange={(e) => handleFilePick(e, "video")}
           />
           <input
-            ref={liveVideoInputRef}
-            type="file"
-            accept="video/*"
-            capture="user"
-            className="hidden"
-            onChange={(e) => handleFilePick(e, "video")}
-          />
-          <input
             ref={photoInputRef}
             type="file"
             accept="image/*"
@@ -486,7 +583,7 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
             variant="ghost"
             size="sm"
             type="button"
-            onClick={() => liveVideoInputRef.current?.click()}
+            onClick={openLiveCamera}
             disabled={uploading}
             className="text-muted-foreground hover:text-foreground"
           >
