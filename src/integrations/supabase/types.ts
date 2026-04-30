@@ -200,7 +200,10 @@ export type Database = {
           audio_url: string | null
           content: string | null
           created_at: string
+          feeling: string | null
           id: string
+          media_kind: string | null
+          media_url: string | null
           plays_count: number
           user_id: string
         }
@@ -209,7 +212,10 @@ export type Database = {
           audio_url?: string | null
           content?: string | null
           created_at?: string
+          feeling?: string | null
           id?: string
+          media_kind?: string | null
+          media_url?: string | null
           plays_count?: number
           user_id: string
         }
@@ -218,7 +224,10 @@ export type Database = {
           audio_url?: string | null
           content?: string | null
           created_at?: string
+          feeling?: string | null
           id?: string
+          media_kind?: string | null
+          media_url?: string | null
           plays_count?: number
           user_id?: string
         }
