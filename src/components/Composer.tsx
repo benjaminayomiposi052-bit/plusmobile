@@ -6,10 +6,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Image as ImageIcon, Smile, Video, Music, X, Loader2, Search, Play, Pause, Sparkles } from "lucide-react";
+import { Image as ImageIcon, Smile, Video, Music, X, Loader2, Search, Play, Pause, Sparkles, Film } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useRef } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Progress } from "@/components/ui/progress";
 
 const FEELINGS: { emoji: string; label: string }[] = [
   { emoji: "😊", label: "happy" },
@@ -63,8 +64,11 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
   const [mediaKind, setMediaKind] = useState<"image" | "video" | null>(null);
   const [feeling, setFeeling] = useState<{ emoji: string; label: string } | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
+  const liveVideoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -204,29 +208,55 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !user) return;
-    if (file.size > 25 * 1024 * 1024) {
-      toast.error("File too large (max 25MB)");
+    const maxBytes = kind === "video" ? 200 * 1024 * 1024 : 25 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      toast.error(`File too large (max ${kind === "video" ? "200MB" : "25MB"})`);
       return;
     }
     const ext = file.name.split(".").pop() || (kind === "video" ? "mp4" : "jpg");
     const path = `${user.id}/${Date.now()}.${ext}`;
     const bucket = kind === "video" ? "story-videos" : "post-audio";
+
+    // Show local preview immediately for instant feedback
+    const localUrl = URL.createObjectURL(file);
+    setMediaUrl(localUrl);
+    setMediaKind(kind);
+    setUploading(true);
+    setUploadProgress(10);
+
+    // Simulated progress ticker (Supabase JS doesn't expose true progress)
+    const ticker = setInterval(() => {
+      setUploadProgress((p) => (p < 85 ? p + Math.random() * 8 : p));
+    }, 400);
+
     const { error: upErr } = await supabase.storage.from(bucket).upload(path, file, {
       contentType: file.type,
       upsert: false,
     });
+    clearInterval(ticker);
     if (upErr) {
+      setUploading(false);
+      setUploadProgress(0);
+      setMediaUrl(null);
+      setMediaKind(null);
+      URL.revokeObjectURL(localUrl);
       toast.error(upErr.message);
       return;
     }
+    setUploadProgress(95);
     const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60 * 24 * 365);
     if (!signed?.signedUrl) {
+      setUploading(false);
+      setUploadProgress(0);
       toast.error("Couldn't read uploaded file");
       return;
     }
+    URL.revokeObjectURL(localUrl);
     setMediaUrl(signed.signedUrl);
     setMediaKind(kind);
-    toast.success(`${kind === "video" ? "Video" : "Photo"} attached`);
+    setUploadProgress(100);
+    setTimeout(() => { setUploading(false); setUploadProgress(0); }, 400);
+    toast.success(`${kind === "video" ? "Video" : "Photo"} ready to post`);
   };
 
   const name = profile?.display_name || profile?.username || "You";
@@ -255,15 +285,33 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
       {mediaUrl && (
         <div className="mt-3 relative overflow-hidden rounded-2xl bg-secondary">
           {mediaKind === "video" ? (
-            <video src={mediaUrl} controls playsInline className="w-full max-h-[420px] object-contain bg-black" />
+            <video
+              src={mediaUrl}
+              controls
+              playsInline
+              preload="metadata"
+              className="w-full max-h-[480px] object-contain bg-black"
+            />
           ) : (
             <img src={mediaUrl} alt="attachment" className="w-full max-h-[420px] object-contain" />
+          )}
+          {uploading && (
+            <div className="absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-black/80 to-transparent p-3 text-primary-foreground">
+              <div className="flex items-center justify-between text-xs">
+                <span className="flex items-center gap-1.5">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Uploading {mediaKind === "video" ? "video" : "photo"}…
+                </span>
+                <span>{Math.round(uploadProgress)}%</span>
+              </div>
+              <Progress value={uploadProgress} className="h-1.5 bg-white/20" />
+            </div>
           )}
           <Button
             type="button"
             variant="secondary"
             size="icon"
-            onClick={() => { setMediaUrl(null); setMediaKind(null); }}
+            onClick={() => { setMediaUrl(null); setMediaKind(null); setUploading(false); setUploadProgress(0); }}
             className="absolute right-2 top-2 h-7 w-7 rounded-full"
           >
             <X className="h-4 w-4" />
@@ -405,6 +453,13 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
             ref={videoInputRef}
             type="file"
             accept="video/*"
+            className="hidden"
+            onChange={(e) => handleFilePick(e, "video")}
+          />
+          <input
+            ref={liveVideoInputRef}
+            type="file"
+            accept="video/*"
             capture="environment"
             className="hidden"
             onChange={(e) => handleFilePick(e, "video")}
@@ -421,16 +476,29 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
             size="sm"
             type="button"
             onClick={() => videoInputRef.current?.click()}
+            disabled={uploading}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <Film className="h-5 w-5 text-[hsl(280_70%_55%)]" />
+            <span className="hidden sm:inline">Video</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => liveVideoInputRef.current?.click()}
+            disabled={uploading}
             className="text-muted-foreground hover:text-foreground"
           >
             <Video className="h-5 w-5 text-destructive" />
-            <span className="hidden sm:inline">Live video</span>
+            <span className="hidden sm:inline">Live</span>
           </Button>
           <Button
             variant="ghost"
             size="sm"
             type="button"
             onClick={() => photoInputRef.current?.click()}
+            disabled={uploading}
             className="text-muted-foreground hover:text-foreground"
           >
             <ImageIcon className="h-5 w-5 text-[hsl(140_60%_45%)]" />
@@ -478,11 +546,11 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
           </span>
           <Button
             onClick={submit}
-            disabled={(!content.trim() && !audioUrl && !mediaUrl) || submitting || searching}
+            disabled={(!content.trim() && !audioUrl && !mediaUrl) || submitting || searching || uploading}
             size="sm"
             className="rounded-full px-5"
           >
-            {submitting ? "Posting..." : "Post"}
+            {submitting ? "Posting..." : uploading ? "Uploading..." : "Post"}
           </Button>
         </div>
       </div>
