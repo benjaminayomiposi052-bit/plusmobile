@@ -6,9 +6,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Image as ImageIcon, Smile, Video, Music, X, Loader2, Search, Play, Pause } from "lucide-react";
+import { Image as ImageIcon, Smile, Video, Music, X, Loader2, Search, Play, Pause, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useRef } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+const FEELINGS: { emoji: string; label: string }[] = [
+  { emoji: "😊", label: "happy" },
+  { emoji: "🥰", label: "loved" },
+  { emoji: "😢", label: "sad" },
+  { emoji: "😎", label: "cool" },
+  { emoji: "🔥", label: "excited" },
+  { emoji: "😴", label: "tired" },
+  { emoji: "🥳", label: "celebrating" },
+  { emoji: "🤔", label: "thoughtful" },
+  { emoji: "😇", label: "blessed" },
+  { emoji: "😡", label: "angry" },
+  { emoji: "😂", label: "laughing" },
+  { emoji: "🙏", label: "grateful" },
+];
 
 const MAX = 500;
 const MUSIC_PROMPT_MAX = 120;
@@ -45,6 +61,8 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
   const [audioPromptUsed, setAudioPromptUsed] = useState<string | null>(null);
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaKind, setMediaKind] = useState<"image" | "video" | null>(null);
+  const [feeling, setFeeling] = useState<{ emoji: string; label: string } | null>(null);
+  const [generating, setGenerating] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -63,19 +81,23 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
     const trimmed = content.trim();
     if (!trimmed && !audioUrl && !mediaUrl) return;
     setSubmitting(true);
-    const captionParts: string[] = [];
-    if (trimmed) captionParts.push(trimmed);
-    if (mediaUrl) captionParts.push(`${mediaKind === "video" ? "🎥" : "🖼️"} ${mediaUrl}`);
-    const finalContent = captionParts.join("\n\n") || null;
     const payload: {
       user_id: string;
       content: string | null;
       audio_url?: string;
       audio_prompt?: string;
+      media_url?: string;
+      media_kind?: string;
+      feeling?: string;
     } = {
       user_id: user.id,
-      content: finalContent,
+      content: trimmed || null,
     };
+    if (mediaUrl) {
+      payload.media_url = mediaUrl;
+      payload.media_kind = mediaKind ?? "image";
+    }
+    if (feeling) payload.feeling = `${feeling.emoji} ${feeling.label}`;
     if (audioUrl) {
       payload.audio_url = audioUrl;
       if (audioPromptUsed) payload.audio_prompt = audioPromptUsed;
@@ -94,6 +116,7 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
     setTracks([]);
     setMediaUrl(null);
     setMediaKind(null);
+    setFeeling(null);
     onPosted?.();
   };
 
@@ -144,6 +167,29 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
     setAudioUrl(t.preview);
     setAudioPromptUsed(`${t.title} — ${t.artist}`);
     toast.success("Track attached!");
+  };
+
+  const generateMusic = async () => {
+    const prompt = musicPrompt.trim();
+    if (prompt.length < 3) {
+      toast.error("Describe the music (at least 3 chars)");
+      return;
+    }
+    setGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-music", {
+        body: { prompt, duration_seconds: 25 },
+      });
+      if (error) throw error;
+      if (!data?.audio_url) throw new Error("No audio returned");
+      setAudioUrl(data.audio_url);
+      setAudioPromptUsed(prompt);
+      toast.success("Music generated!");
+    } catch (e: any) {
+      toast.error(e.message || "Music generation failed");
+    } finally {
+      setGenerating(false);
+    }
   };
 
   const removeAudio = () => {
@@ -225,6 +271,22 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
         </div>
       )}
 
+      {feeling && (
+        <div className="mt-3 flex w-fit items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-sm">
+          <span className="text-lg">{feeling.emoji}</span>
+          <span className="text-muted-foreground">
+            is feeling <span className="font-medium text-foreground">{feeling.label}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setFeeling(null)}
+            className="ml-1 rounded-full p-0.5 hover:bg-muted"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {(musicMode || audioUrl) && (
         <div
           className="mt-3 rounded-2xl p-4"
@@ -264,15 +326,28 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
               <Input
                 value={musicPrompt}
                 onChange={(e) => setMusicPrompt(e.target.value.slice(0, MUSIC_PROMPT_MAX))}
-                placeholder="Search song, artist, or vibe…"
+                placeholder="Search a song or describe music to generate…"
                 className="h-10 rounded-full border-0 bg-white/15 text-primary-foreground placeholder:text-primary-foreground/70 focus-visible:ring-1 focus-visible:ring-white/50"
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); searchMusic(); } }}
               />
-              <div className="flex items-center justify-end gap-2 text-sm">
+              <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
+                <Button
+                  type="button"
+                  onClick={generateMusic}
+                  disabled={generating || searching || musicPrompt.trim().length < 3}
+                  className="rounded-full border border-white/40 bg-white/20 text-primary-foreground hover:bg-white/30"
+                  size="sm"
+                >
+                  {generating ? (
+                    <><Loader2 className="h-4 w-4 animate-spin" /> Generating…</>
+                  ) : (
+                    <><Sparkles className="h-4 w-4" /> Generate AI</>
+                  )}
+                </Button>
                 <Button
                   type="button"
                   onClick={searchMusic}
-                  disabled={searching || musicPrompt.trim().length < 2}
+                  disabled={searching || generating || musicPrompt.trim().length < 2}
                   className="rounded-full bg-white text-foreground hover:bg-white/90"
                   size="sm"
                 >
@@ -372,10 +447,30 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
             <Music className="h-5 w-5 text-primary" />
             <span className="hidden sm:inline">Music</span>
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-            <Smile className="h-5 w-5 text-[hsl(45_95%_55%)]" />
-            <span className="hidden sm:inline">Feeling</span>
-          </Button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm" type="button" className="text-muted-foreground hover:text-foreground">
+                <Smile className="h-5 w-5 text-[hsl(45_95%_55%)]" />
+                <span className="hidden sm:inline">Feeling</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-2">
+              <p className="px-2 pb-2 text-xs font-medium text-muted-foreground">How are you feeling?</p>
+              <div className="grid grid-cols-3 gap-1">
+                {FEELINGS.map((f) => (
+                  <button
+                    key={f.label}
+                    type="button"
+                    onClick={() => setFeeling(f)}
+                    className={`flex flex-col items-center gap-0.5 rounded-lg p-2 text-xs hover:bg-secondary ${feeling?.label === f.label ? "bg-secondary" : ""}`}
+                  >
+                    <span className="text-xl">{f.emoji}</span>
+                    <span className="capitalize">{f.label}</span>
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
         <div className="flex items-center gap-3">
           <span className={`text-xs ${content.length > MAX - 50 ? "text-destructive" : "text-muted-foreground"}`}>
