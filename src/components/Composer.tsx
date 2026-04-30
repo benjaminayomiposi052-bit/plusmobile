@@ -651,6 +651,53 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
           </Button>
         </div>
       </div>
+
+      {liveOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/95">
+          <div className="flex items-center justify-between p-3 text-primary-foreground">
+            <span className="text-sm font-medium">
+              {liveRecording ? "● Recording…" : "Live camera"}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={cancelLive}
+              className="h-8 w-8 rounded-full text-primary-foreground hover:bg-white/20"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
+          <div className="flex flex-1 items-center justify-center overflow-hidden">
+            <video
+              ref={liveVideoElRef}
+              autoPlay
+              playsInline
+              muted
+              className="max-h-full max-w-full object-contain"
+            />
+          </div>
+          <div className="flex items-center justify-center gap-3 p-4">
+            {!liveRecording ? (
+              <Button
+                type="button"
+                onClick={startLiveRecording}
+                className="rounded-full bg-destructive px-6 hover:bg-destructive/90"
+              >
+                Start recording
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={stopLiveRecording}
+                className="rounded-full bg-white px-6 text-foreground hover:bg-white/90"
+              >
+                Stop & use
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
     </Card>
   );
 };
