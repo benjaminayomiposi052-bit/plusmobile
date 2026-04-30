@@ -460,7 +460,7 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
             ref={liveVideoInputRef}
             type="file"
             accept="video/*"
-            capture="environment"
+            capture="user"
             className="hidden"
             onChange={(e) => handleFilePick(e, "video")}
           />
