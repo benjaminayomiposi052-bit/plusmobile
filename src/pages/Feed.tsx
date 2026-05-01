@@ -12,6 +12,40 @@ const Feed = () => {
   const { user } = useAuth();
   const [posts, setPosts] = useState<PostWithAuthor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
+  const [likedSet, setLikedSet] = useState<Set<string>>(new Set());
+
+  const loadEngagement = useCallback(async (ids: string[], uid: string | null) => {
+    if (ids.length === 0) return;
+    const [likesRes, commentsRes, mineRes] = await Promise.all([
+      supabase.from("post_likes").select("post_id").in("post_id", ids),
+      supabase.from("post_comments").select("post_id").in("post_id", ids),
+      uid
+        ? supabase
+            .from("post_likes")
+            .select("post_id")
+            .in("post_id", ids)
+            .eq("user_id", uid)
+        : Promise.resolve({ data: [] as { post_id: string }[] }),
+    ]);
+    const lc: Record<string, number> = {};
+    (likesRes.data ?? []).forEach((r: any) => {
+      lc[r.post_id] = (lc[r.post_id] ?? 0) + 1;
+    });
+    const cc: Record<string, number> = {};
+    (commentsRes.data ?? []).forEach((r: any) => {
+      cc[r.post_id] = (cc[r.post_id] ?? 0) + 1;
+    });
+    const mine = new Set<string>(((mineRes as any).data ?? []).map((r: any) => r.post_id));
+    setLikeCounts((prev) => ({ ...prev, ...lc, ...Object.fromEntries(ids.map((id) => [id, lc[id] ?? 0])) }));
+    setCommentCounts((prev) => ({ ...prev, ...cc, ...Object.fromEntries(ids.map((id) => [id, cc[id] ?? 0])) }));
+    setLikedSet((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => (mine.has(id) ? next.add(id) : next.delete(id)));
+      return next;
+    });
+  }, []);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -34,9 +68,10 @@ const Feed = () => {
         author: p.profiles,
       }));
       setPosts(rows);
+      await loadEngagement(rows.map((r) => r.id), user?.id ?? null);
     }
     setLoading(false);
-  }, []);
+  }, [loadEngagement, user?.id]);
 
   useEffect(() => {
     load();
@@ -71,6 +106,7 @@ const Feed = () => {
             if (prev.find((p) => p.id === newPost.id)) return prev;
             return [{ ...newPost, author: profile }, ...prev];
           });
+          loadEngagement([newPost.id], user?.id ?? null);
         }
       )
       .on(
@@ -86,6 +122,23 @@ const Feed = () => {
     return () => {
       supabase.removeChannel(channel);
     };
+  }, [loadEngagement, user?.id]);
+
+  const updateLike = useCallback((postId: string, liked: boolean) => {
+    setLikedSet((prev) => {
+      const next = new Set(prev);
+      if (liked) next.add(postId);
+      else next.delete(postId);
+      return next;
+    });
+    setLikeCounts((prev) => ({
+      ...prev,
+      [postId]: Math.max(0, (prev[postId] ?? 0) + (liked ? 1 : -1)),
+    }));
+  }, []);
+
+  const updateCommentCount = useCallback((postId: string, n: number) => {
+    setCommentCounts((prev) => ({ ...prev, [postId]: n }));
   }, []);
 
   return (
@@ -123,7 +176,14 @@ const Feed = () => {
       ) : (
         posts.map((p) => (
           <div key={p.id} className="animate-fade-in">
-            <PostCard post={p} />
+            <PostCard
+              post={p}
+              likeCount={likeCounts[p.id] ?? 0}
+              commentCount={commentCounts[p.id] ?? 0}
+              liked={likedSet.has(p.id)}
+              onLikeChange={updateLike}
+              onCommentCountChange={updateCommentCount}
+            />
           </div>
         ))
       )}
