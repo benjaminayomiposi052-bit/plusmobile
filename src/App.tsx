@@ -13,6 +13,11 @@ import Profile from "./pages/Profile.tsx";
 import Messages from "./pages/Messages.tsx";
 import Settings from "./pages/Settings.tsx";
 import AIAssistant from "./pages/AIAssistant.tsx";
+import Friends from "./pages/Friends.tsx";
+import Marketplace from "./pages/Marketplace.tsx";
+import Watch from "./pages/Watch.tsx";
+import Saved from "./pages/Saved.tsx";
+import Events from "./pages/Events.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -35,6 +40,11 @@ const App = () => (
               <Route path="/messages/:username" element={<Messages />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/ai/:section" element={<AIAssistant />} />
+              <Route path="/friends" element={<Friends />} />
+              <Route path="/marketplace" element={<Marketplace />} />
+              <Route path="/watch" element={<Watch />} />
+              <Route path="/saved" element={<Saved />} />
+              <Route path="/events" element={<Events />} />
               </Route>
             </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
