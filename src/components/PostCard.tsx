@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ThumbsUp, MessageCircle, Share2, Headphones, Heart, Play, Pause } from "lucide-react";
+import { ThumbsUp, MessageCircle, Share2, Headphones, Heart, Play, Pause, Bookmark } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -62,6 +62,8 @@ const PostCard = ({
 
   const [busyLike, setBusyLike] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [busySave, setBusySave] = useState(false);
   const [plays, setPlays] = useState(post.plays_count ?? 0);
   const playedOnce = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -72,6 +74,35 @@ const PostCard = ({
   const likeCount = likeCountProp ?? 0;
   const commentCount = commentCountProp ?? 0;
   const liked = !!likedProp;
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    supabase
+      .from("saved_posts")
+      .select("post_id")
+      .eq("user_id", user.id)
+      .eq("post_id", post.id)
+      .maybeSingle()
+      .then(({ data }) => { if (active) setSaved(!!data); });
+    return () => { active = false; };
+  }, [user, post.id]);
+
+  const toggleSave = async () => {
+    if (!user || busySave) return;
+    setBusySave(true);
+    if (saved) {
+      setSaved(false);
+      const { error } = await supabase.from("saved_posts").delete().eq("user_id", user.id).eq("post_id", post.id);
+      if (error) { setSaved(true); toast.error(error.message); }
+    } else {
+      setSaved(true);
+      const { error } = await supabase.from("saved_posts").insert({ user_id: user.id, post_id: post.id });
+      if (error) { setSaved(false); if (!error.message.toLowerCase().includes("duplicate")) toast.error(error.message); }
+      else toast.success("Saved");
+    }
+    setBusySave(false);
+  };
 
   const toggleLike = async () => {
     if (!user || busyLike) return;
@@ -296,7 +327,7 @@ const PostCard = ({
         </div>
       )}
 
-      <div className="mx-4 grid grid-cols-3 gap-1 border-t border-border py-1">
+      <div className="mx-4 grid grid-cols-4 gap-1 border-t border-border py-1">
         <Button
           variant="ghost"
           size="sm"
@@ -312,6 +343,14 @@ const PostCard = ({
           className="text-muted-foreground hover:text-foreground"
         >
           <MessageCircle className="h-5 w-5" /> Comment
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={toggleSave}
+          className={saved ? "text-primary" : "text-muted-foreground hover:text-primary"}
+        >
+          <Bookmark className={`h-5 w-5 ${saved ? "fill-current" : ""}`} /> Save
         </Button>
         <Button
           variant="ghost"
