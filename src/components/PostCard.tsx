@@ -38,16 +38,29 @@ const formatCount = (n: number) => {
   return `${(n / 1000000).toFixed(1).replace(/\.0$/, "")}m`;
 };
 
-const PostCard = ({ post }: { post: PostWithAuthor }) => {
+interface PostCardProps {
+  post: PostWithAuthor;
+  likeCount?: number;
+  commentCount?: number;
+  liked?: boolean;
+  onLikeChange?: (postId: string, liked: boolean) => void;
+  onCommentCountChange?: (postId: string, n: number) => void;
+}
+
+const PostCard = ({
+  post,
+  likeCount: likeCountProp,
+  commentCount: commentCountProp,
+  liked: likedProp,
+  onLikeChange,
+  onCommentCountChange,
+}: PostCardProps) => {
   const { user } = useAuth();
   const name = post.author?.display_name || post.author?.username || "User";
   const username = post.author?.username || "";
   const isMusic = !!post.audio_url;
 
-  const [likeCount, setLikeCount] = useState(0);
-  const [liked, setLiked] = useState(false);
   const [busyLike, setBusyLike] = useState(false);
-  const [commentCount, setCommentCount] = useState(0);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [plays, setPlays] = useState(post.plays_count ?? 0);
   const playedOnce = useRef(false);
@@ -56,93 +69,31 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  // Load like + comment counts
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const [{ count: lc }, { count: cc }, likedRes] = await Promise.all([
-        supabase
-          .from("post_likes")
-          .select("*", { count: "exact", head: true })
-          .eq("post_id", post.id),
-        supabase
-          .from("post_comments")
-          .select("*", { count: "exact", head: true })
-          .eq("post_id", post.id),
-        user
-          ? supabase
-              .from("post_likes")
-              .select("post_id")
-              .eq("post_id", post.id)
-              .eq("user_id", user.id)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
-      if (cancelled) return;
-      setLikeCount(lc ?? 0);
-      setCommentCount(cc ?? 0);
-      setLiked(!!likedRes.data);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [post.id, user]);
-
-  // Realtime: keep counts fresh
-  useEffect(() => {
-    const channel = supabase
-      .channel(`post-engagement-${post.id}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "post_likes", filter: `post_id=eq.${post.id}` },
-        () => setLikeCount((c) => c + 1),
-      )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "post_likes", filter: `post_id=eq.${post.id}` },
-        () => setLikeCount((c) => Math.max(0, c - 1)),
-      )
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "post_comments", filter: `post_id=eq.${post.id}` },
-        () => setCommentCount((c) => c + 1),
-      )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "post_comments", filter: `post_id=eq.${post.id}` },
-        () => setCommentCount((c) => Math.max(0, c - 1)),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [post.id]);
+  const likeCount = likeCountProp ?? 0;
+  const commentCount = commentCountProp ?? 0;
+  const liked = !!likedProp;
 
   const toggleLike = async () => {
     if (!user || busyLike) return;
     setBusyLike(true);
     if (liked) {
-      setLiked(false);
-      setLikeCount((c) => Math.max(0, c - 1));
+      onLikeChange?.(post.id, false);
       const { error } = await supabase
         .from("post_likes")
         .delete()
         .eq("post_id", post.id)
         .eq("user_id", user.id);
       if (error) {
-        setLiked(true);
-        setLikeCount((c) => c + 1);
+        onLikeChange?.(post.id, true);
         toast.error(error.message);
       }
     } else {
-      setLiked(true);
-      setLikeCount((c) => c + 1);
+      onLikeChange?.(post.id, true);
       const { error } = await supabase
         .from("post_likes")
         .insert({ post_id: post.id, user_id: user.id });
       if (error) {
-        setLiked(false);
-        setLikeCount((c) => Math.max(0, c - 1));
+        onLikeChange?.(post.id, false);
         if (!error.message.toLowerCase().includes("duplicate")) toast.error(error.message);
       }
     }
@@ -376,7 +327,7 @@ const PostCard = ({ post }: { post: PostWithAuthor }) => {
         postId={post.id}
         open={commentsOpen}
         onOpenChange={setCommentsOpen}
-        onCountChange={setCommentCount}
+        onCountChange={(n) => onCommentCountChange?.(post.id, n)}
       />
     </Card>
   );
