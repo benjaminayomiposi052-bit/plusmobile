@@ -137,18 +137,18 @@ const ProfilePage = () => {
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden">
-        <div className="h-32" style={{ backgroundImage: "var(--gradient-warm)" }} />
-        <div className="p-6">
-          <div className="-mt-16 flex items-end justify-between">
-            <Avatar className="h-24 w-24 border-4 border-background">
+        <div className="h-24 sm:h-32" style={{ backgroundImage: "var(--gradient-warm)" }} />
+        <div className="p-4 sm:p-6">
+          <div className="-mt-14 sm:-mt-16 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <Avatar className="h-20 w-20 sm:h-24 sm:w-24 border-4 border-background">
               {profile.avatar_url && <AvatarImage src={profile.avatar_url} />}
               <AvatarFallback className="bg-gradient-to-br from-primary to-primary-glow text-2xl text-primary-foreground">
                 {initials(name)}
               </AvatarFallback>
             </Avatar>
             {!isSelf && user && (
-              <div className="flex gap-2">
-                <Button asChild variant="outline">
+              <div className="flex w-full sm:w-auto gap-2">
+                <Button asChild variant="outline" className="flex-1 sm:flex-none">
                   <Link to={`/messages/${profile.username}`}>
                     <MessageCircle className="h-4 w-4" /> Message
                   </Link>
@@ -157,6 +157,7 @@ const ProfilePage = () => {
                   onClick={toggleFollow}
                   disabled={busy}
                   variant={isFollowing ? "outline" : "default"}
+                  className="flex-1 sm:flex-none"
                 >
                   {isFollowing ? "Following" : "Follow"}
                 </Button>
@@ -164,14 +165,14 @@ const ProfilePage = () => {
             )}
           </div>
           <div className="mt-4">
-            <h1 className="text-2xl font-bold">{name}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold break-words">{name}</h1>
             <p className="text-muted-foreground">@{profile.username}</p>
             {profile.bio && <p className="mt-3 whitespace-pre-wrap text-foreground">{profile.bio}</p>}
             <div className="mt-3 flex items-center gap-1 text-sm text-muted-foreground">
               <CalendarDays className="h-4 w-4" />
               Joined {format(new Date(profile.created_at), "MMMM yyyy")}
             </div>
-            <div className="mt-4 flex gap-6 text-sm">
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               <div>
                 <span className="font-bold text-foreground">{following}</span>{" "}
                 <span className="text-muted-foreground">Following</span>
