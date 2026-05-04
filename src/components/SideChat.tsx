@@ -6,8 +6,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, Search, ArrowLeft } from "lucide-react";
+import { Send, Search, ArrowLeft, Phone, Video, Info, Smile, Image as ImageIcon, ThumbsUp, Edit, PenSquare } from "lucide-react";
 import { toast } from "sonner";
+import { formatDistanceToNowStrict } from "date-fns";
 
 interface ProfileLite {
   id: string;
@@ -31,6 +32,34 @@ interface Conversation {
 
 const initials = (name: string) =>
   name.split(" ").map((s) => s[0]).join("").slice(0, 2).toUpperCase();
+
+const groupByDay = (msgs: Message[]) => {
+  const groups: { key: string; items: Message[] }[] = [];
+  for (const m of msgs) {
+    const d = new Date(m.created_at);
+    const key = d.toDateString();
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.items.push(m);
+    else groups.push({ key, items: [m] });
+  }
+  return groups;
+};
+
+const shortTime = (iso: string) => {
+  try {
+    return formatDistanceToNowStrict(new Date(iso), { addSuffix: false })
+      .replace(" minutes", "m")
+      .replace(" minute", "m")
+      .replace(" hours", "h")
+      .replace(" hour", "h")
+      .replace(" days", "d")
+      .replace(" day", "d")
+      .replace(" seconds", "s")
+      .replace(" second", "s");
+  } catch {
+    return "";
+  }
+};
 
 const SideChat = ({ onClose }: { onClose?: () => void }) => {
   const { user } = useAuth();
@@ -152,46 +181,93 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
 
   if (partner) {
     const partnerName = partner.display_name || partner.username;
+    const grouped = groupByDay(messages);
     return (
       <div className="flex h-full flex-col">
-        <div className="flex items-center gap-2 border-b border-border p-3">
-          <Button variant="ghost" size="icon" onClick={() => setPartner(null)} className="h-8 w-8">
-            <ArrowLeft className="h-4 w-4" />
+        <div className="flex items-center gap-2 border-b border-border bg-card px-2 py-2">
+          <Button variant="ghost" size="icon" onClick={() => setPartner(null)} className="h-9 w-9 text-primary">
+            <ArrowLeft className="h-5 w-5" />
           </Button>
-          <Avatar className="h-9 w-9">
-            {partner.avatar_url && <AvatarImage src={partner.avatar_url} />}
-            <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-              {initials(partnerName)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold">{partnerName}</div>
-            <div className="truncate text-[11px] text-muted-foreground">@{partner.username}</div>
-          </div>
+          <Link to={`/u/${partner.username}`} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 hover:bg-secondary">
+            <div className="relative">
+              <Avatar className="h-9 w-9">
+                {partner.avatar_url && <AvatarImage src={partner.avatar_url} />}
+                <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                  {initials(partnerName)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-card" />
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold">{partnerName}</div>
+              <div className="truncate text-[11px] text-muted-foreground">Active now</div>
+            </div>
+          </Link>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Phone className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Video className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Info className="h-5 w-5" /></Button>
         </div>
         <ScrollArea className="flex-1 bg-background">
-          <div className="space-y-2 p-3">
+          <div className="space-y-1 px-3 py-4">
             {messages.length === 0 ? (
-              <div className="py-10 text-center text-sm text-muted-foreground">
-                Say hi to {partnerName} 👋
+              <div className="flex flex-col items-center gap-3 py-12 text-center">
+                <Avatar className="h-20 w-20">
+                  {partner.avatar_url && <AvatarImage src={partner.avatar_url} />}
+                  <AvatarFallback className="bg-primary text-primary-foreground text-xl">
+                    {initials(partnerName)}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <div className="font-semibold">{partnerName}</div>
+                  <div className="text-xs text-muted-foreground">@{partner.username}</div>
+                </div>
+                <Button asChild size="sm" variant="secondary"><Link to={`/u/${partner.username}`}>View profile</Link></Button>
               </div>
             ) : (
-              messages.map((m) => {
-                const mine = m.sender_id === user?.id;
-                return (
-                  <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                    <div
-                      className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-1.5 text-sm ${
-                        mine
-                          ? "bg-primary text-primary-foreground rounded-br-sm"
-                          : "bg-secondary text-foreground rounded-bl-sm"
-                      }`}
-                    >
-                      {m.content}
-                    </div>
+              grouped.map((g) => (
+                <div key={g.key} className="space-y-1">
+                  <div className="py-2 text-center text-[11px] font-medium text-muted-foreground">
+                    {new Date(g.key).toLocaleDateString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
                   </div>
-                );
-              })
+                  {g.items.map((m, idx) => {
+                    const mine = m.sender_id === user?.id;
+                    const prev = g.items[idx - 1];
+                    const next = g.items[idx + 1];
+                    const sameAsPrev = prev && prev.sender_id === m.sender_id;
+                    const sameAsNext = next && next.sender_id === m.sender_id;
+                    const showAvatar = !mine && !sameAsNext;
+                    const radius = mine
+                      ? cnRadius(sameAsPrev, sameAsNext, true)
+                      : cnRadius(sameAsPrev, sameAsNext, false);
+                    return (
+                      <div key={m.id} className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"} ${sameAsPrev ? "mt-0.5" : "mt-1.5"}`}>
+                        {!mine && (
+                          showAvatar ? (
+                            <Avatar className="h-6 w-6">
+                              {partner.avatar_url && <AvatarImage src={partner.avatar_url} />}
+                              <AvatarFallback className="bg-primary text-primary-foreground text-[10px]">
+                                {initials(partnerName)}
+                              </AvatarFallback>
+                            </Avatar>
+                          ) : (
+                            <div className="h-6 w-6 shrink-0" />
+                          )
+                        )}
+                        <div
+                          title={new Date(m.created_at).toLocaleString()}
+                          className={`max-w-[75%] whitespace-pre-wrap break-words px-3 py-2 text-[15px] leading-snug ${radius} ${
+                            mine
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-secondary text-foreground"
+                          }`}
+                        >
+                          {m.content}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))
             )}
             <div ref={bottomRef} />
           </div>
@@ -201,17 +277,29 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
             e.preventDefault();
             send();
           }}
-          className="flex items-center gap-2 border-t border-border p-2"
+          className="flex items-center gap-1 border-t border-border bg-card p-2"
         >
-          <Input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value.slice(0, 2000))}
-            placeholder="Message"
-            className="h-10 rounded-full border-0 bg-secondary px-4 focus-visible:ring-1"
-          />
-          <Button type="submit" size="icon" disabled={!draft.trim() || sending} className="h-10 w-10 shrink-0 rounded-full">
-            <Send className="h-4 w-4" />
-          </Button>
+          <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-primary"><ImageIcon className="h-5 w-5" /></Button>
+          <div className="relative flex-1">
+            <Input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value.slice(0, 2000))}
+              placeholder="Aa"
+              className="h-10 rounded-full border-0 bg-secondary pl-4 pr-10 focus-visible:ring-1"
+            />
+            <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full text-primary">
+              <Smile className="h-5 w-5" />
+            </Button>
+          </div>
+          {draft.trim() ? (
+            <Button type="submit" size="icon" disabled={sending} className="h-10 w-10 shrink-0 rounded-full">
+              <Send className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button type="button" variant="ghost" size="icon" className="h-10 w-10 shrink-0 rounded-full text-primary">
+              <ThumbsUp className="h-5 w-5" />
+            </Button>
+          )}
         </form>
       </div>
     );
@@ -219,14 +307,18 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-border p-3">
+      <div className="space-y-3 border-b border-border bg-card p-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-extrabold">Chats</h2>
+          <Button variant="secondary" size="icon" className="h-9 w-9 rounded-full"><PenSquare className="h-4 w-4" /></Button>
+        </div>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search people"
-            className="h-9 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-1"
+            placeholder="Search Messenger"
+            className="h-10 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-1"
           />
         </div>
       </div>
@@ -256,8 +348,12 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
           </div>
         )}
         {conversations.length === 0 && results.length === 0 ? (
-          <div className="p-6 text-center text-sm text-muted-foreground">
-            No conversations yet. Search for someone to start a chat.
+          <div className="flex flex-col items-center gap-2 p-10 text-center text-sm text-muted-foreground">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-secondary">
+              <Edit className="h-6 w-6" />
+            </div>
+            <div className="font-semibold text-foreground">No messages yet</div>
+            <div>Search for someone to start a chat.</div>
           </div>
         ) : (
           <div className="p-2">
@@ -269,18 +365,23 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
                   key={c.partner.id}
                   type="button"
                   onClick={() => setPartner(c.partner)}
-                  className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary"
+                  className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-secondary"
                 >
-                  <Avatar className="h-10 w-10">
-                    {c.partner.avatar_url && <AvatarImage src={c.partner.avatar_url} />}
-                    <AvatarFallback className="bg-primary text-primary-foreground">
-                      {initials(name)}
-                    </AvatarFallback>
-                  </Avatar>
+                  <div className="relative">
+                    <Avatar className="h-12 w-12">
+                      {c.partner.avatar_url && <AvatarImage src={c.partner.avatar_url} />}
+                      <AvatarFallback className="bg-primary text-primary-foreground">
+                        {initials(name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-card" />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{name}</div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {isMine ? "You: " : ""}{c.last.content}
+                    <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                      <span className="truncate">{isMine ? "You: " : ""}{c.last.content}</span>
+                      <span aria-hidden>·</span>
+                      <span className="shrink-0">{shortTime(c.last.created_at)}</span>
                     </div>
                   </div>
                 </button>
@@ -297,5 +398,17 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
     </div>
   );
 };
+
+function cnRadius(sameAsPrev: boolean | undefined, sameAsNext: boolean | undefined, mine: boolean) {
+  // Facebook Messenger style: bubbles in a streak share square corners
+  if (mine) {
+    const tr = sameAsPrev ? "rounded-tr-md" : "rounded-tr-2xl";
+    const br = sameAsNext ? "rounded-br-md" : "rounded-br-2xl";
+    return `rounded-l-2xl ${tr} ${br}`;
+  }
+  const tl = sameAsPrev ? "rounded-tl-md" : "rounded-tl-2xl";
+  const bl = sameAsNext ? "rounded-bl-md" : "rounded-bl-2xl";
+  return `rounded-r-2xl ${tl} ${bl}`;
+}
 
 export default SideChat;
