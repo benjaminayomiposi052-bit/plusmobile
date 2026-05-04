@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,8 +22,11 @@ import {
   X,
   Pin,
   PinOff,
+  Camera,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import SuggestionsWidget from "@/components/SuggestionsWidget";
 import NotificationsPanel from "@/components/NotificationsPanel";
 import { useSettingsPrefs, type CardId } from "@/hooks/useSettingsPrefs";
@@ -42,6 +45,8 @@ const Settings = () => {
   const [displayName, setDisplayName] = useState<string>("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -86,6 +91,44 @@ const Settings = () => {
     toast.success("Handle updated");
     setCurrentUsername(username);
     navigate(`/u/${username}`);
+  };
+
+  const onPickAvatar = () => fileRef.current?.click();
+
+  const onAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !user) return;
+    if (!file.type.startsWith("image/")) return toast.error("Pick an image file");
+    if (file.size > 5 * 1024 * 1024) return toast.error("Max 5MB");
+    setAvatarBusy(true);
+    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const path = `${user.id}/avatar-${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, {
+      upsert: true,
+      contentType: file.type,
+    });
+    if (upErr) {
+      setAvatarBusy(false);
+      return toast.error(upErr.message);
+    }
+    const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
+    const url = pub.publicUrl;
+    const { error: updErr } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
+    setAvatarBusy(false);
+    if (updErr) return toast.error(updErr.message);
+    setAvatarUrl(url);
+    toast.success("Profile picture updated");
+  };
+
+  const removeAvatar = async () => {
+    if (!user) return;
+    setAvatarBusy(true);
+    const { error } = await supabase.from("profiles").update({ avatar_url: null }).eq("id", user.id);
+    setAvatarBusy(false);
+    if (error) return toast.error(error.message);
+    setAvatarUrl(null);
+    toast.success("Profile picture removed");
   };
 
   if (!loaded || !prefsLoaded) {
@@ -386,6 +429,40 @@ const Settings = () => {
         <p className="mt-1 text-sm text-muted-foreground">
           Manage your identity, theme, and quickly reach everything in Pulse. Pin cards to the top — your layout is saved to your account.
         </p>
+        <div className="mt-5 flex items-center gap-4">
+          <div className="relative">
+            <Avatar className="h-20 w-20 border-2 border-border">
+              {avatarUrl && <AvatarImage src={avatarUrl} />}
+              <AvatarFallback className="bg-primary text-primary-foreground text-xl">
+                {(displayName || currentUsername || "U").slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <button
+              type="button"
+              onClick={onPickAvatar}
+              disabled={avatarBusy}
+              className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow ring-2 ring-card disabled:opacity-50"
+              aria-label="Change profile picture"
+            >
+              <Camera className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-semibold">{displayName || currentUsername}</div>
+            <div className="truncate text-xs text-muted-foreground">@{currentUsername}</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={onPickAvatar} disabled={avatarBusy}>
+                <Camera className="h-4 w-4" /> {avatarUrl ? "Change photo" : "Upload photo"}
+              </Button>
+              {avatarUrl && (
+                <Button size="sm" variant="ghost" onClick={removeAvatar} disabled={avatarBusy}>
+                  <Trash2 className="h-4 w-4" /> Remove
+                </Button>
+              )}
+            </div>
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={onAvatarFile} />
+        </div>
         <div className="relative mt-4">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
