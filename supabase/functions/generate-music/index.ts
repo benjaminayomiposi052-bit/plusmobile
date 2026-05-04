@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
       const errText = await elRes.text();
       console.error("ElevenLabs error", elRes.status, errText);
       return new Response(
-        JSON.stringify({ error: "Music generation failed", detail: errText.slice(0, 300) }),
+        JSON.stringify({ error: "Music generation failed" }),
         {
           status: 502,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
