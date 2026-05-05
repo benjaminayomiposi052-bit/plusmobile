@@ -32,6 +32,8 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
   const [vProgress, setVProgress] = useState(0);
   const [vDuration, setVDuration] = useState(0);
   const [scrubbing, setScrubbing] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previouslyFocused = useRef<HTMLElement | null>(null);
 
   // pointer / gesture state
   const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -82,6 +84,22 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
     return () => { document.body.style.overflow = prev; };
   }, [open]);
 
+  // Save & restore focus, and move focus into the dialog on open.
+  useEffect(() => {
+    if (!open) return;
+    previouslyFocused.current = (document.activeElement as HTMLElement) ?? null;
+    // defer to ensure portal is mounted
+    const id = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+    return () => {
+      window.clearTimeout(id);
+      const el = previouslyFocused.current;
+      if (el && typeof el.focus === "function") {
+        // restore focus after unmount paint
+        window.setTimeout(() => el.focus(), 0);
+      }
+    };
+  }, [open]);
+
   const goPrev = useCallback(() => {
     setIndex((i) => Math.max(0, i - 1));
     setT(IDENTITY);
@@ -97,6 +115,31 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft") goPrev();
       else if (e.key === "ArrowRight") goNext();
+      else if (e.key === "Tab") {
+        // focus trap within the dialog
+        const root = containerRef.current;
+        if (!root) return;
+        const focusables = root.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        const list = Array.from(focusables).filter(
+          (el) => !el.hasAttribute("disabled") && el.offsetParent !== null
+        );
+        if (list.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = list[0];
+        const last = list[list.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey && (active === first || !root.contains(active))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -226,6 +269,9 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
   return createPortal(
     <div
       ref={containerRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.kind === "video" ? "Video viewer" : "Image viewer"}
       className="fixed inset-0 z-[100] flex touch-none select-none items-center justify-center bg-black"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -234,8 +280,9 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
       onWheel={onWheel}
     >
       <button
+        ref={closeBtnRef}
         type="button"
-        aria-label="Close"
+        aria-label="Close media viewer"
         onClick={(e) => { e.stopPropagation(); onClose(); }}
         onPointerDown={(e) => e.stopPropagation()}
         className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm hover:bg-white/25"
@@ -248,7 +295,7 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
           {index > 0 && (
             <button
               type="button"
-              aria-label="Previous"
+              aria-label={`Previous media (${index} of ${items.length})`}
               onClick={(e) => { e.stopPropagation(); goPrev(); }}
               onPointerDown={(e) => e.stopPropagation()}
               className="absolute left-2 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 sm:flex"
@@ -259,7 +306,7 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
           {index < items.length - 1 && (
             <button
               type="button"
-              aria-label="Next"
+              aria-label={`Next media (${index + 2} of ${items.length})`}
               onClick={(e) => { e.stopPropagation(); goNext(); }}
               onPointerDown={(e) => e.stopPropagation()}
               className="absolute right-2 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 sm:flex"
@@ -267,7 +314,11 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
               <ChevronRight className="h-6 w-6" />
             </button>
           )}
-          <div className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-xs text-white backdrop-blur-sm">
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-xs text-white backdrop-blur-sm"
+          >
             {index + 1} / {items.length}
           </div>
         </>
