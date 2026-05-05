@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Play, Pause, Volume2, VolumeX } from "lucide-react";
 import { createPortal } from "react-dom";
 
 export interface MediaItem {
@@ -26,6 +26,12 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
   const [index, setIndex] = useState(startIndex);
   const [t, setT] = useState<Transform>(IDENTITY);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [vProgress, setVProgress] = useState(0);
+  const [vDuration, setVDuration] = useState(0);
+  const [scrubbing, setScrubbing] = useState(false);
 
   // pointer / gesture state
   const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -61,6 +67,13 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
       setSwipeDx(0);
     }
   }, [open, startIndex]);
+
+  // reset video state when index/open changes
+  useEffect(() => {
+    setVProgress(0);
+    setVDuration(0);
+    setIsPlaying(false);
+  }, [index, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -158,12 +171,21 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
       // tap to close
       if (!gesture.current.moved) {
         const now = Date.now();
+        const isVideo = items[index]?.kind === "video";
         if (now - gesture.current.lastTap < 300) {
           // double tap: toggle zoom
           setT((cur) => (cur.scale > 1.01 ? IDENTITY : { scale: 2, x: 0, y: 0 }));
           gesture.current.lastTap = 0;
         } else {
           gesture.current.lastTap = now;
+          if (isVideo) {
+            // single tap on video toggles play/pause
+            const v = videoRef.current;
+            if (v) {
+              if (v.paused) v.play().catch(() => {});
+              else v.pause();
+            }
+          }
         }
       } else if (gesture.current.swiping && Math.abs(swipeDx) > 80) {
         if (swipeDx > 0 && index > 0) goPrev();
@@ -185,6 +207,21 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
 
   const item = items[index];
   if (!item) return null;
+
+  const fmt = (s: number) => {
+    if (!isFinite(s) || s < 0) return "0:00";
+    const m = Math.floor(s / 60);
+    const ss = Math.floor(s % 60).toString().padStart(2, "0");
+    return `${m}:${ss}`;
+  };
+
+  const seekFromClientX = (clientX: number, rect: DOMRect) => {
+    const v = videoRef.current;
+    if (!v || !vDuration) return;
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    v.currentTime = ratio * vDuration;
+    setVProgress(v.currentTime);
+  };
 
   return createPortal(
     <div
@@ -246,10 +283,16 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
       >
         {item.kind === "video" ? (
           <video
+            ref={videoRef}
             src={item.url}
-            controls
             playsInline
+            muted={muted}
             className="max-h-full max-w-full"
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => setIsPlaying(false)}
+            onTimeUpdate={(e) => !scrubbing && setVProgress(e.currentTarget.currentTime)}
+            onLoadedMetadata={(e) => setVDuration(e.currentTarget.duration)}
           />
         ) : (
           <img
@@ -260,6 +303,70 @@ const MediaViewer = ({ items, startIndex = 0, open, onClose }: MediaViewerProps)
           />
         )}
       </div>
+
+      {item.kind === "video" && (
+        <div
+          className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-8 text-white"
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerMove={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+        >
+          <div
+            role="slider"
+            aria-label="Seek"
+            aria-valuemin={0}
+            aria-valuemax={vDuration || 0}
+            aria-valuenow={vProgress}
+            className="group relative h-6 w-full cursor-pointer"
+            onPointerDown={(e) => {
+              setScrubbing(true);
+              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+              seekFromClientX(e.clientX, e.currentTarget.getBoundingClientRect());
+            }}
+            onPointerMove={(e) => {
+              if (!scrubbing) return;
+              seekFromClientX(e.clientX, e.currentTarget.getBoundingClientRect());
+            }}
+            onPointerUp={() => setScrubbing(false)}
+            onPointerCancel={() => setScrubbing(false)}
+          >
+            <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-white/25">
+              <div
+                className="h-full rounded-full bg-white"
+                style={{ width: `${vDuration ? (vProgress / vDuration) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label={isPlaying ? "Pause" : "Play"}
+                onClick={() => {
+                  const v = videoRef.current;
+                  if (!v) return;
+                  if (v.paused) v.play().catch(() => {});
+                  else v.pause();
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
+              >
+                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+              </button>
+              <button
+                type="button"
+                aria-label={muted ? "Unmute" : "Mute"}
+                onClick={() => setMuted((m) => !m)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
+              >
+                {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              </button>
+            </div>
+            <span className="tabular-nums opacity-90">
+              {fmt(vProgress)} / {fmt(vDuration)}
+            </span>
+          </div>
+        </div>
+      )}
     </div>,
     document.body,
   );
