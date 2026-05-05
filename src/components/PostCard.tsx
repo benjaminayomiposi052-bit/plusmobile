@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import CommentsDialog from "./CommentsDialog";
+import MediaViewer from "./MediaViewer";
 
 export interface PostWithAuthor {
   id: string;
@@ -62,6 +63,7 @@ const PostCard = ({
 
   const [busyLike, setBusyLike] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [viewerOpen, setViewerOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [busySave, setBusySave] = useState(false);
   const [plays, setPlays] = useState(post.plays_count ?? 0);
@@ -218,7 +220,19 @@ const PostCard = ({
               className="w-full max-h-[600px] bg-black object-contain"
             />
           ) : (
-            <img src={post.media_url} alt="post attachment" className="w-full max-h-[520px] object-contain" loading="lazy" />
+            <button
+              type="button"
+              onClick={() => setViewerOpen(true)}
+              className="block w-full"
+              aria-label="Open image"
+            >
+              <img
+                src={post.media_url}
+                alt="post attachment"
+                className="w-full max-h-[520px] cursor-zoom-in object-contain"
+                loading="lazy"
+              />
+            </button>
           )}
         </div>
       )}
@@ -368,6 +382,13 @@ const PostCard = ({
         onOpenChange={setCommentsOpen}
         onCountChange={(n) => onCommentCountChange?.(post.id, n)}
       />
+      {post.media_url && (
+        <MediaViewer
+          open={viewerOpen}
+          onClose={() => setViewerOpen(false)}
+          items={[{ url: post.media_url, kind: post.media_kind === "video" ? "video" : "image" }]}
+        />
+      )}
     </Card>
   );
 };
