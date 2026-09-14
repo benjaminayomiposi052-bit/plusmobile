@@ -177,6 +177,7 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
   }, [user, partner, loadConversations]);
 
   useEffect(() => {
+    if (loadingOlder) return;
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
