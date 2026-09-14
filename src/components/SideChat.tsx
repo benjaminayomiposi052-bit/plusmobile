@@ -234,12 +234,28 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
               <div className="truncate text-[11px] text-muted-foreground">Active now</div>
             </div>
           </Link>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Phone className="h-5 w-5" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Video className="h-5 w-5" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Info className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary active:scale-95 transition-transform"><Phone className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary active:scale-95 transition-transform"><Video className="h-5 w-5" /></Button>
+          <ChatWallpaperPicker value={wallpaperId} onChange={setWallpaper} />
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary active:scale-95 transition-transform"><Info className="h-5 w-5" /></Button>
         </div>
-        <ScrollArea className="flex-1 bg-background">
+        <ScrollArea className="flex-1" style={{ background: wallpaper.css }}>
           <div className="space-y-1 px-3 py-4">
+            {hasMore && (
+              <div className="flex justify-center pb-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={loadOlder}
+                  disabled={loadingOlder}
+                  className="rounded-full text-xs"
+                >
+                  {loadingOlder && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                  Load older messages
+                </Button>
+              </div>
+            )}
             {messages.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
                 <Avatar className="h-20 w-20">
