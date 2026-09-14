@@ -117,23 +117,43 @@ const Messages = () => {
       });
   }, [routeUsername, navigate]);
 
-  // Load thread when partner changes
+  const threadFilter = user && partner
+    ? `and(sender_id.eq.${user.id},recipient_id.eq.${partner.id}),and(sender_id.eq.${partner.id},recipient_id.eq.${user.id})`
+    : "";
+
+  // Load newest page of the thread when partner changes
   useEffect(() => {
     if (!user || !partner) return;
     setLoadingThread(true);
+    setHasMore(false);
     supabase
       .from("messages")
       .select("id, sender_id, recipient_id, content, created_at")
-      .or(
-        `and(sender_id.eq.${user.id},recipient_id.eq.${partner.id}),and(sender_id.eq.${partner.id},recipient_id.eq.${user.id})`,
-      )
-      .order("created_at", { ascending: true })
-      .limit(500)
+      .or(threadFilter)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE)
       .then(({ data }) => {
-        setMessages((data ?? []) as Message[]);
+        setMessages(((data ?? []) as Message[]).slice().reverse());
+        setHasMore((data ?? []).length === PAGE_SIZE);
         setLoadingThread(false);
       });
-  }, [user, partner]);
+  }, [user, partner, threadFilter]);
+
+  const loadOlder = useCallback(async () => {
+    if (!user || !partner || !messages.length || loadingOlder) return;
+    setLoadingOlder(true);
+    const oldest = [...messages].sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+    const { data } = await supabase
+      .from("messages")
+      .select("id, sender_id, recipient_id, content, created_at")
+      .or(threadFilter)
+      .lt("created_at", oldest.created_at)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE);
+    setMessages((prev) => [...((data ?? []) as Message[]).slice().reverse(), ...prev]);
+    setHasMore((data ?? []).length === PAGE_SIZE);
+    setLoadingOlder(false);
+  }, [user, partner, messages, loadingOlder, threadFilter]);
 
   // Realtime subscription for incoming messages
   useEffect(() => {
