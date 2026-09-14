@@ -51,6 +51,9 @@ const Messages = () => {
   const [loadingThread, setLoadingThread] = useState(false);
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<ProfileLite[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const { wallpaper, wallpaperId, setWallpaper } = useChatWallpaper();
 
   // Load conversation list
   const loadConversations = useCallback(async () => {
