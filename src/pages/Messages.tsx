@@ -355,10 +355,28 @@ const Messages = () => {
                     </div>
                   </div>
                 </Link>
+                <div className="ml-auto">
+                  <ChatWallpaperPicker value={wallpaperId} onChange={setWallpaper} />
+                </div>
               </div>
 
-              <ScrollArea className="flex-1 bg-background">
+              <ScrollArea className="flex-1" style={{ background: wallpaper.css }}>
                 <div className="space-y-2 p-4">
+                  {hasMore && !loadingThread && (
+                    <div className="flex justify-center pb-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={loadOlder}
+                        disabled={loadingOlder}
+                        className="rounded-full text-xs"
+                      >
+                        {loadingOlder && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                        Load older messages
+                      </Button>
+                    </div>
+                  )}
                   {loadingThread ? (
                     <div className="flex justify-center py-8">
                       <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
