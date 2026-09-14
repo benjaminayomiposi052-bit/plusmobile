@@ -7,9 +7,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, MessageCircle, Search } from "lucide-react";
+import { Send, MessageCircle, Search, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import ChatWallpaperPicker from "@/components/ChatWallpaperPicker";
+import { useChatWallpaper } from "@/lib/chatWallpaper";
+
+const PAGE_SIZE = 40;
 
 interface ProfileLite {
   id: string;
@@ -47,6 +51,9 @@ const Messages = () => {
   const [loadingThread, setLoadingThread] = useState(false);
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<ProfileLite[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const { wallpaper, wallpaperId, setWallpaper } = useChatWallpaper();
 
   // Load conversation list
   const loadConversations = useCallback(async () => {
@@ -110,23 +117,43 @@ const Messages = () => {
       });
   }, [routeUsername, navigate]);
 
-  // Load thread when partner changes
+  const threadFilter = user && partner
+    ? `and(sender_id.eq.${user.id},recipient_id.eq.${partner.id}),and(sender_id.eq.${partner.id},recipient_id.eq.${user.id})`
+    : "";
+
+  // Load newest page of the thread when partner changes
   useEffect(() => {
     if (!user || !partner) return;
     setLoadingThread(true);
+    setHasMore(false);
     supabase
       .from("messages")
       .select("id, sender_id, recipient_id, content, created_at")
-      .or(
-        `and(sender_id.eq.${user.id},recipient_id.eq.${partner.id}),and(sender_id.eq.${partner.id},recipient_id.eq.${user.id})`,
-      )
-      .order("created_at", { ascending: true })
-      .limit(500)
+      .or(threadFilter)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE)
       .then(({ data }) => {
-        setMessages((data ?? []) as Message[]);
+        setMessages(((data ?? []) as Message[]).slice().reverse());
+        setHasMore((data ?? []).length === PAGE_SIZE);
         setLoadingThread(false);
       });
-  }, [user, partner]);
+  }, [user, partner, threadFilter]);
+
+  const loadOlder = useCallback(async () => {
+    if (!user || !partner || !messages.length || loadingOlder) return;
+    setLoadingOlder(true);
+    const oldest = [...messages].sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+    const { data } = await supabase
+      .from("messages")
+      .select("id, sender_id, recipient_id, content, created_at")
+      .or(threadFilter)
+      .lt("created_at", oldest.created_at)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE);
+    setMessages((prev) => [...((data ?? []) as Message[]).slice().reverse(), ...prev]);
+    setHasMore((data ?? []).length === PAGE_SIZE);
+    setLoadingOlder(false);
+  }, [user, partner, messages, loadingOlder, threadFilter]);
 
   // Realtime subscription for incoming messages
   useEffect(() => {
@@ -328,10 +355,28 @@ const Messages = () => {
                     </div>
                   </div>
                 </Link>
+                <div className="ml-auto">
+                  <ChatWallpaperPicker value={wallpaperId} onChange={setWallpaper} />
+                </div>
               </div>
 
-              <ScrollArea className="flex-1 bg-background">
+              <ScrollArea className="flex-1" style={{ background: wallpaper.css }}>
                 <div className="space-y-2 p-4">
+                  {hasMore && !loadingThread && (
+                    <div className="flex justify-center pb-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={loadOlder}
+                        disabled={loadingOlder}
+                        className="rounded-full text-xs"
+                      >
+                        {loadingOlder && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                        Load older messages
+                      </Button>
+                    </div>
+                  )}
                   {loadingThread ? (
                     <div className="flex justify-center py-8">
                       <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />

@@ -6,9 +6,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, Search, ArrowLeft, Phone, Video, Info, Smile, Image as ImageIcon, ThumbsUp, Edit, PenSquare } from "lucide-react";
+import { Send, Search, ArrowLeft, Phone, Video, Info, Smile, Image as ImageIcon, ThumbsUp, Edit, PenSquare, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNowStrict } from "date-fns";
+import ChatWallpaperPicker from "@/components/ChatWallpaperPicker";
+import { useChatWallpaper } from "@/lib/chatWallpaper";
+
+const PAGE_SIZE = 40;
 
 interface ProfileLite {
   id: string;
@@ -70,7 +74,10 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<ProfileLite[]>([]);
   const [sending, setSending] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const { wallpaper, wallpaperId, setWallpaper } = useChatWallpaper();
 
   const loadConversations = useCallback(async () => {
     if (!user) return;
@@ -107,18 +114,41 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
     loadConversations();
   }, [loadConversations]);
 
+  const threadFilter = user && partner
+    ? `and(sender_id.eq.${user.id},recipient_id.eq.${partner.id}),and(sender_id.eq.${partner.id},recipient_id.eq.${user.id})`
+    : "";
+
   useEffect(() => {
     if (!user || !partner) return;
+    setHasMore(false);
     supabase
       .from("messages")
       .select("id, sender_id, recipient_id, content, created_at")
-      .or(
-        `and(sender_id.eq.${user.id},recipient_id.eq.${partner.id}),and(sender_id.eq.${partner.id},recipient_id.eq.${user.id})`,
-      )
-      .order("created_at", { ascending: true })
-      .limit(500)
-      .then(({ data }) => setMessages((data ?? []) as Message[]));
-  }, [user, partner]);
+      .or(threadFilter)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE)
+      .then(({ data }) => {
+        const rows = ((data ?? []) as Message[]).slice().reverse();
+        setMessages(rows);
+        setHasMore((data ?? []).length === PAGE_SIZE);
+      });
+  }, [user, partner, threadFilter]);
+
+  const loadOlder = useCallback(async () => {
+    if (!user || !partner || !messages.length || loadingOlder) return;
+    setLoadingOlder(true);
+    const { data } = await supabase
+      .from("messages")
+      .select("id, sender_id, recipient_id, content, created_at")
+      .or(threadFilter)
+      .lt("created_at", messages[0].created_at)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE);
+    const rows = ((data ?? []) as Message[]).slice().reverse();
+    setMessages((prev) => [...rows, ...prev]);
+    setHasMore((data ?? []).length === PAGE_SIZE);
+    setLoadingOlder(false);
+  }, [user, partner, messages, loadingOlder, threadFilter]);
 
   useEffect(() => {
     if (!user) return;
@@ -147,6 +177,7 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
   }, [user, partner, loadConversations]);
 
   useEffect(() => {
+    if (loadingOlder) return;
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
@@ -203,12 +234,28 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
               <div className="truncate text-[11px] text-muted-foreground">Active now</div>
             </div>
           </Link>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Phone className="h-5 w-5" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Video className="h-5 w-5" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary"><Info className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary active:scale-95 transition-transform"><Phone className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary active:scale-95 transition-transform"><Video className="h-5 w-5" /></Button>
+          <ChatWallpaperPicker value={wallpaperId} onChange={setWallpaper} />
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-primary active:scale-95 transition-transform"><Info className="h-5 w-5" /></Button>
         </div>
-        <ScrollArea className="flex-1 bg-background">
+        <ScrollArea className="flex-1" style={{ background: wallpaper.css }}>
           <div className="space-y-1 px-3 py-4">
+            {hasMore && (
+              <div className="flex justify-center pb-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={loadOlder}
+                  disabled={loadingOlder}
+                  className="rounded-full text-xs"
+                >
+                  {loadingOlder && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                  Load older messages
+                </Button>
+              </div>
+            )}
             {messages.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
                 <Avatar className="h-20 w-20">
