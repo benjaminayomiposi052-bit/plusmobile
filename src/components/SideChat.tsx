@@ -74,7 +74,10 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<ProfileLite[]>([]);
   const [sending, setSending] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const { wallpaper, wallpaperId, setWallpaper } = useChatWallpaper();
 
   const loadConversations = useCallback(async () => {
     if (!user) return;
