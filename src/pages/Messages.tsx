@@ -7,9 +7,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, MessageCircle, Search } from "lucide-react";
+import { Send, MessageCircle, Search, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import ChatWallpaperPicker from "@/components/ChatWallpaperPicker";
+import { useChatWallpaper } from "@/lib/chatWallpaper";
+
+const PAGE_SIZE = 40;
 
 interface ProfileLite {
   id: string;
