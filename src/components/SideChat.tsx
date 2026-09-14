@@ -114,18 +114,41 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
     loadConversations();
   }, [loadConversations]);
 
+  const threadFilter = user && partner
+    ? `and(sender_id.eq.${user.id},recipient_id.eq.${partner.id}),and(sender_id.eq.${partner.id},recipient_id.eq.${user.id})`
+    : "";
+
   useEffect(() => {
     if (!user || !partner) return;
+    setHasMore(false);
     supabase
       .from("messages")
       .select("id, sender_id, recipient_id, content, created_at")
-      .or(
-        `and(sender_id.eq.${user.id},recipient_id.eq.${partner.id}),and(sender_id.eq.${partner.id},recipient_id.eq.${user.id})`,
-      )
-      .order("created_at", { ascending: true })
-      .limit(500)
-      .then(({ data }) => setMessages((data ?? []) as Message[]));
-  }, [user, partner]);
+      .or(threadFilter)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE)
+      .then(({ data }) => {
+        const rows = ((data ?? []) as Message[]).slice().reverse();
+        setMessages(rows);
+        setHasMore((data ?? []).length === PAGE_SIZE);
+      });
+  }, [user, partner, threadFilter]);
+
+  const loadOlder = useCallback(async () => {
+    if (!user || !partner || !messages.length || loadingOlder) return;
+    setLoadingOlder(true);
+    const { data } = await supabase
+      .from("messages")
+      .select("id, sender_id, recipient_id, content, created_at")
+      .or(threadFilter)
+      .lt("created_at", messages[0].created_at)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE);
+    const rows = ((data ?? []) as Message[]).slice().reverse();
+    setMessages((prev) => [...rows, ...prev]);
+    setHasMore((data ?? []).length === PAGE_SIZE);
+    setLoadingOlder(false);
+  }, [user, partner, messages, loadingOlder, threadFilter]);
 
   useEffect(() => {
     if (!user) return;
