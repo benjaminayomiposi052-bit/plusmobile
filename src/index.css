@@ -390,6 +390,12 @@ All colors MUST be HSL.
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01", "ss03";
+    background-image:
+      radial-gradient(1200px 600px at 10% -10%, hsl(var(--primary) / 0.28), transparent 60%),
+      radial-gradient(1000px 600px at 95% 0%, hsl(var(--primary-glow, var(--primary)) / 0.22), transparent 60%),
+      linear-gradient(135deg, hsl(var(--primary) / 0.10), transparent 55%);
+    background-attachment: fixed;
+    background-size: cover;
   }
 }
 
