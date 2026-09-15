@@ -18,6 +18,7 @@ import Marketplace from "./pages/Marketplace.tsx";
 import Watch from "./pages/Watch.tsx";
 import Saved from "./pages/Saved.tsx";
 import Events from "./pages/Events.tsx";
+import Privacy from "./pages/Privacy.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -32,6 +33,7 @@ const App = () => (
           <AuthProvider>
           <Routes>
             <Route path="/auth" element={<Auth />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
                 <Route path="/" element={<Index />} />
