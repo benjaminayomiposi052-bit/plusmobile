@@ -390,6 +390,9 @@ All colors MUST be HSL.
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01", "ss03";
+    background-image: var(--gradient-app);
+    background-attachment: fixed;
+    background-size: cover;
   }
 }
 
