@@ -53,6 +53,8 @@ const Layout = () => {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileLite | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -63,6 +65,35 @@ const Layout = () => {
       .maybeSingle()
       .then(({ data }) => setProfile(data as ProfileLite | null));
   }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    const loadUnread = async () => {
+      const { count } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("recipient_id", user.id)
+        .eq("read", false);
+      setUnread(count ?? 0);
+    };
+    loadUnread();
+    const channel = supabase
+      .channel(`notif-badge-${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `recipient_id=eq.${user.id}`,
+        },
+        loadUnread,
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, notifOpen]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -152,10 +183,29 @@ const Layout = () => {
                 </div>
               </SheetContent>
             </Sheet>
-            <Button variant="secondary" size="icon" className="relative h-10 w-10 rounded-full hover:bg-primary/15">
-              <Bell className="h-5 w-5" />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
-            </Button>
+            <Popover open={notifOpen} onOpenChange={setNotifOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  aria-label="Notifications"
+                  className="relative h-10 w-10 rounded-full hover:bg-primary/15 active:scale-95 transition-transform"
+                >
+                  <Bell className="h-5 w-5" />
+                  {unread > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground ring-2 ring-card">
+                      {unread > 9 ? "9+" : unread}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-[360px] max-w-[92vw] max-h-[70vh] overflow-y-auto p-0"
+              >
+                <NotificationsPanel />
+              </PopoverContent>
+            </Popover>
             {profile && (
               <Link to={`/u/${profile.username}`} className="ml-1">
                 <Avatar className="h-9 w-9 border border-border">
