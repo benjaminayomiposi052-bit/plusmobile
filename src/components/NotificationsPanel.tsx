@@ -143,7 +143,7 @@ const NotificationsPanel = () => {
             )}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Recent activity from people on Pulse.
+            Recent activity from people on plus.
           </p>
         </div>
         <Button
