@@ -32,6 +32,12 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import SideChat from "@/components/SideChat";
+import NotificationsPanel from "@/components/NotificationsPanel";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 interface ProfileLite {
   username: string;
