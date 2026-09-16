@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "app.lovable.d42d06a6ff69422caaf5a0e7c661ddb5",
+  appId: "com.plusmobile.app",
   appName: "plusmobile",
   webDir: "dist",
   server: {
