@@ -123,13 +123,7 @@ const Layout = () => {
               className="group flex items-center gap-2"
               aria-label="plus home"
             >
-              <span
-                className="relative flex h-10 w-10 items-center justify-center rounded-2xl text-primary-foreground shadow-[var(--shadow-glow)] transition-transform group-hover:scale-105"
-                style={{ backgroundImage: "var(--gradient-warm)" }}
-              >
-                <Sparkles className="h-5 w-5" />
-              </span>
-              <span className="hidden text-xl font-black tracking-tight gradient-text sm:block">
+              <span className="text-xl font-black tracking-tight gradient-text">
                 plus
               </span>
             </Link>
