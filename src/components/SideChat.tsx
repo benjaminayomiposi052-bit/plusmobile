@@ -12,7 +12,7 @@ import { formatDistanceToNowStrict } from "date-fns";
 import ChatWallpaperPicker from "@/components/ChatWallpaperPicker";
 import { useChatWallpaper } from "@/lib/chatWallpaper";
 
-const PAGE_SIZE = 40;
+const PAGE_SIZE = 100;
 
 interface ProfileLite {
   id: string;
@@ -86,7 +86,7 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
       .select("id, sender_id, recipient_id, content, created_at")
       .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
       .order("created_at", { ascending: false })
-      .limit(200);
+      .limit(1000);
     if (!msgs) return;
     const byPartner = new Map<string, Message>();
     for (const m of msgs) {
@@ -203,7 +203,7 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
     const { error } = await supabase.from("messages").insert({
       sender_id: user.id,
       recipient_id: partner.id,
-      content: text.slice(0, 2000),
+      content: text.slice(0, 5000),
     });
     setSending(false);
     if (error) return toast.error(error.message);
@@ -330,7 +330,7 @@ const SideChat = ({ onClose }: { onClose?: () => void }) => {
           <div className="relative flex-1">
             <Input
               value={draft}
-              onChange={(e) => setDraft(e.target.value.slice(0, 2000))}
+              onChange={(e) => setDraft(e.target.value.slice(0, 5000))}
               placeholder="Aa"
               className="h-10 rounded-full border-0 bg-secondary pl-4 pr-10 focus-visible:ring-1"
             />
