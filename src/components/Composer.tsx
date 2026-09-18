@@ -367,7 +367,7 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
   const name = profile?.display_name || profile?.username || "You";
 
   return (
-    <Card className="p-4 shadow-[var(--shadow-card)]">
+    <Card id="composer" className="border-x-0 p-3 shadow-[var(--shadow-card)] sm:border-x sm:p-4">
       <div className="flex gap-3">
         <Avatar className="h-10 w-10 shrink-0">
           {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
@@ -383,7 +383,7 @@ const Composer = ({ onPosted }: { onPosted?: () => void }) => {
               ? "Add a caption for your track…"
               : `What's on your mind, ${name.split(" ")[0]}?`
           }
-          className="min-h-[60px] flex-1 resize-none rounded-2xl border-0 bg-secondary px-4 py-2.5 text-base focus-visible:ring-1"
+          className="min-h-[48px] flex-1 resize-none rounded-full border-0 bg-secondary px-4 py-3 text-sm focus-visible:ring-1 sm:min-h-[60px] sm:rounded-2xl sm:text-base"
         />
       </div>
 
