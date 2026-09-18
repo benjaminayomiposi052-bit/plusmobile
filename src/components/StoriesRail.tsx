@@ -103,7 +103,7 @@ const StoriesRail = () => {
 
   return (
     <>
-      <Card className="overflow-hidden p-3 shadow-[var(--shadow-card)]">
+      <Card className="stories-shell overflow-hidden border-x-0 p-3 shadow-[var(--shadow-card)] sm:border-x">
         <div className="flex gap-2 overflow-x-auto scrollbar-none">
           {/* Create / Your story tile */}
           <button
@@ -115,7 +115,7 @@ const StoriesRail = () => {
                 setCreateOpen(true);
               }
             }}
-            className="group relative flex h-40 w-24 shrink-0 flex-col overflow-hidden rounded-2xl bg-secondary text-left shadow-[var(--shadow-card)] transition-transform duration-75 ease-out hover:scale-[1.02] active:scale-[0.97] active:duration-0 touch-manipulation select-none"
+            className="group relative flex h-36 w-24 shrink-0 flex-col overflow-hidden rounded-lg bg-secondary text-left shadow-[var(--shadow-card)] transition-transform duration-75 ease-out hover:scale-[1.02] active:scale-[0.97] active:duration-0 touch-manipulation select-none sm:h-40"
           >
             <div className="h-24 w-full bg-gradient-to-br from-primary/40 to-primary-glow/40">
               {myAuthor?.avatar_url && (
@@ -152,7 +152,7 @@ const StoriesRail = () => {
                 key={g.author.id}
                 type="button"
                 onClick={() => openViewerForGroup(idx)}
-                className="group relative flex h-40 w-24 shrink-0 flex-col justify-end overflow-hidden rounded-2xl bg-secondary text-left shadow-[var(--shadow-card)] transition-transform duration-75 ease-out hover:scale-[1.02] active:scale-[0.97] active:duration-0 touch-manipulation select-none"
+                className="group relative flex h-36 w-24 shrink-0 flex-col justify-end overflow-hidden rounded-lg bg-secondary text-left shadow-[var(--shadow-card)] transition-transform duration-75 ease-out hover:scale-[1.02] active:scale-[0.97] active:duration-0 touch-manipulation select-none sm:h-40"
               >
                 <div
                   className="absolute inset-0 opacity-90 transition-opacity group-hover:opacity-100"
