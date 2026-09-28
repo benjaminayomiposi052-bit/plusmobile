@@ -7,9 +7,6 @@ import StoriesRail from "@/components/StoriesRail";
 import QuickMusicGenerator from "@/components/QuickMusicGenerator";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
 
 const Feed = () => {
   const { user } = useAuth();
@@ -18,8 +15,6 @@ const Feed = () => {
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [likedSet, setLikedSet] = useState<Set<string>>(new Set());
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTag = searchParams.get("tag")?.trim().toLowerCase() ?? "";
 
   const loadEngagement = useCallback(async (ids: string[], uid: string | null) => {
     if (ids.length === 0) return;
@@ -146,23 +141,11 @@ const Feed = () => {
     setCommentCounts((prev) => ({ ...prev, [postId]: n }));
   }, []);
 
-  const visiblePosts = activeTag
-    ? posts.filter((post) => `${post.content ?? ""} ${post.audio_prompt ?? ""} ${post.feeling ?? ""}`.toLowerCase().includes(activeTag))
-    : posts;
-
   return (
     <div className="space-y-4 animate-fade-in">
       <StoriesRail />
       {user && <Composer />}
       {user && <QuickMusicGenerator />}
-      {activeTag && (
-        <div className="flex items-center justify-between px-4 sm:px-0">
-          <p className="text-sm font-semibold">Showing #{activeTag}</p>
-          <Button variant="ghost" size="sm" onClick={() => setSearchParams({})} aria-label="Clear filter">
-            <X className="h-4 w-4" /> Clear
-          </Button>
-        </div>
-      )}
       {loading ? (
         <div className="space-y-4">
           {[0, 1].map((i) => (
@@ -180,20 +163,19 @@ const Feed = () => {
             </Card>
           ))}
         </div>
-      ) : visiblePosts.length === 0 ? (
+      ) : posts.length === 0 ? (
         <Card className="border-dashed p-10 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-2xl">
             ✨
           </div>
-          <h3 className="text-base font-semibold">{activeTag ? `No posts for #${activeTag}` : "Your feed is quiet"}</h3>
+          <h3 className="text-base font-semibold">Your feed is quiet</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {activeTag ? "Try another topic or clear the filter." : "Share a thought or generate a track to kick things off."}
+            Share a thought or generate a track to kick things off.
           </p>
         </Card>
       ) : (
-        <div className="feed-grid">
-        {visiblePosts.map((p) => (
-          <div key={p.id} className={`feed-post-item animate-fade-in ${p.media_url ? "feed-post-media" : "feed-post-text"}`}>
+        posts.map((p) => (
+          <div key={p.id} className="animate-fade-in">
             <PostCard
               post={p}
               likeCount={likeCounts[p.id] ?? 0}
@@ -203,8 +185,7 @@ const Feed = () => {
               onCommentCountChange={updateCommentCount}
             />
           </div>
-        ))}
-        </div>
+        ))
       )}
     </div>
   );

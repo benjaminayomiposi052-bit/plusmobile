@@ -1,4 +1,4 @@
-import { Outlet, Link, NavLink, useNavigate } from "react-router-dom";
+import { Outlet, Link, useNavigate } from "react-router-dom";
 import {
   Home,
   User as UserIcon,
@@ -12,8 +12,8 @@ import {
   Video,
   Store,
   Music,
+  Sparkles,
   Settings as SettingsIcon,
-  Plus,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,6 @@ const Layout = () => {
   const [chatOpen, setChatOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [unread, setUnread] = useState(0);
-  const [search, setSearch] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -101,11 +100,6 @@ const Layout = () => {
     navigate("/auth");
   };
 
-  const runSearch = (value: string) => {
-    const query = value.trim().replace(/^#/, "");
-    navigate(query ? `/?tag=${encodeURIComponent(query)}` : "/");
-  };
-
   const displayName = profile?.display_name || profile?.username || "You";
   const leftLinks = [
     { icon: UserIcon, label: displayName, to: profile?.username ? `/u/${profile.username}` : "#" },
@@ -119,9 +113,9 @@ const Layout = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-xl shadow-[var(--shadow-card)]">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4">
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-40 border-b border-border bg-card shadow-[var(--shadow-card)]">
+        <div className="mx-auto flex h-14 items-center justify-between gap-2 px-4">
           {/* Left: logo + search */}
           <div className="flex flex-1 items-center gap-2">
             <Link
@@ -129,7 +123,7 @@ const Layout = () => {
               className="group flex items-center gap-2"
               aria-label="plus home"
             >
-              <span className="text-2xl font-black gradient-text">
+              <span className="text-xl font-black tracking-tight gradient-text">
                 plus
               </span>
             </Link>
@@ -137,10 +131,7 @@ const Layout = () => {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search people, music, posts…"
-                 value={search}
-                 onChange={(event) => setSearch(event.target.value)}
-                 onKeyDown={(event) => event.key === "Enter" && runSearch(search)}
-                 className="h-10 w-64 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-2 focus-visible:ring-primary"
+                className="h-10 w-64 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
           </div>
@@ -165,7 +156,7 @@ const Layout = () => {
 
           {/* Right: actions */}
           <div className="flex flex-1 items-center justify-end gap-1">
-            <div className="hidden sm:block"><ThemeSwitcher /></div>
+            <ThemeSwitcher />
             <Sheet open={chatOpen} onOpenChange={setChatOpen}>
               <SheetTrigger asChild>
                 <Button
@@ -223,7 +214,7 @@ const Layout = () => {
               variant="ghost"
               size="icon"
               onClick={handleSignOut}
-              className="hidden h-10 w-10 rounded-full sm:inline-flex"
+              className="h-10 w-10 rounded-full"
               title="Sign out"
             >
               <LogOut className="h-5 w-5" />
@@ -232,7 +223,7 @@ const Layout = () => {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-0 py-3 sm:px-2 lg:grid-cols-[280px_minmax(0,1fr)_280px] lg:px-4">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-2 py-4 lg:grid-cols-[280px_minmax(0,1fr)_280px] lg:px-4">
         {/* Left sidebar */}
         <aside className="hidden lg:block">
           <div className="sticky top-20 space-y-1">
@@ -274,7 +265,6 @@ const Layout = () => {
                   <button
                     key={t.tag}
                     type="button"
-                    onClick={() => runSearch(t.tag)}
                     className="w-full text-left cursor-pointer rounded-lg px-2 py-1.5 hover:bg-secondary transition-all duration-75 active:scale-[0.97] active:duration-0 touch-manipulation"
                   >
                     <div className="text-sm font-semibold gradient-text">{t.tag}</div>
@@ -286,25 +276,6 @@ const Layout = () => {
           </div>
         </aside>
       </div>
-
-      <nav className="fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-5 items-center border-t border-border bg-card/95 px-4 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Primary navigation">
-        {[
-          { to: "/", icon: Home, label: "Home" },
-          { to: "/friends", icon: Users, label: "Friends" },
-          { to: "/?compose=1", icon: Plus, label: "Create", create: true },
-          { to: "/messages", icon: MessageCircle, label: "Messages" },
-          { to: profile?.username ? `/u/${profile.username}` : "/settings", icon: UserIcon, label: "Profile" },
-        ].map((item) => (
-          <NavLink
-            key={item.label}
-            to={item.to}
-            aria-label={item.label}
-            className={({ isActive }) => `mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-transform active:scale-90 ${item.create ? "-translate-y-3 bg-primary text-primary-foreground shadow-[var(--shadow-glow)] ring-4 ring-background" : isActive ? "text-primary" : "text-muted-foreground"}`}
-          >
-            <item.icon className={item.create ? "h-7 w-7" : "h-6 w-6"} />
-          </NavLink>
-        ))}
-      </nav>
     </div>
   );
 };

@@ -181,7 +181,7 @@ const PostCard = ({
   };
 
   return (
-    <Card className="post-card overflow-hidden shadow-[var(--shadow-card)]">
+    <Card className="overflow-hidden shadow-[var(--shadow-card)]">
       <div className="flex items-center gap-3 px-4 pt-3">
         <Link to={`/u/${username}`} className="shrink-0">
           <Avatar className="h-10 w-10">
@@ -223,13 +223,13 @@ const PostCard = ({
             <button
               type="button"
               onClick={() => setViewerOpen(true)}
-            className="block w-full bg-secondary"
+              className="block w-full"
               aria-label="Open image"
             >
               <img
                 src={post.media_url}
                 alt="post attachment"
-                className="post-media w-full max-h-[520px] cursor-zoom-in object-cover"
+                className="w-full max-h-[520px] cursor-zoom-in object-contain"
                 loading="lazy"
               />
             </button>
@@ -348,7 +348,7 @@ const PostCard = ({
           onClick={toggleLike}
           className={liked ? "text-primary" : "text-muted-foreground hover:text-primary"}
         >
-          <ThumbsUp className={`h-5 w-5 ${liked ? "fill-current" : ""}`} /> <span className="post-action-label">Like</span>
+          <ThumbsUp className={`h-5 w-5 ${liked ? "fill-current" : ""}`} /> Like
         </Button>
         <Button
           variant="ghost"
@@ -356,7 +356,7 @@ const PostCard = ({
           onClick={() => setCommentsOpen(true)}
           className="text-muted-foreground hover:text-foreground"
         >
-          <MessageCircle className="h-5 w-5" /> <span className="post-action-label">Comment</span>
+          <MessageCircle className="h-5 w-5" /> Comment
         </Button>
         <Button
           variant="ghost"
@@ -364,7 +364,7 @@ const PostCard = ({
           onClick={toggleSave}
           className={saved ? "text-primary" : "text-muted-foreground hover:text-primary"}
         >
-          <Bookmark className={`h-5 w-5 ${saved ? "fill-current" : ""}`} /> <span className="post-action-label">Save</span>
+          <Bookmark className={`h-5 w-5 ${saved ? "fill-current" : ""}`} /> Save
         </Button>
         <Button
           variant="ghost"
@@ -372,7 +372,7 @@ const PostCard = ({
           onClick={share}
           className="text-muted-foreground hover:text-foreground"
         >
-          <Share2 className="h-5 w-5" /> <span className="post-action-label">Share</span>
+          <Share2 className="h-5 w-5" /> Share
         </Button>
       </div>
 
