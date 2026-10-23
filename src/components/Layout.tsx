@@ -12,7 +12,6 @@ import {
   Video,
   Store,
   Music,
-  Sparkles,
   Settings as SettingsIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import SuggestionsWidget from "@/components/SuggestionsWidget";
+import DiscoverRail from "@/components/DiscoverRail";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import {
   Sheet,
@@ -101,8 +101,9 @@ const Layout = () => {
   };
 
   const displayName = profile?.display_name || profile?.username || "You";
+  const profileTo = profile?.username ? `/u/${profile.username}` : "#";
   const leftLinks = [
-    { icon: UserIcon, label: displayName, to: profile?.username ? `/u/${profile.username}` : "#" },
+    { icon: UserIcon, label: displayName, to: profileTo },
     { icon: Users, label: "Friends", to: "/friends" },
     { icon: Music, label: "Music", to: "/ai/music" },
     { icon: Store, label: "Marketplace", to: "/marketplace" },
@@ -111,10 +112,17 @@ const Layout = () => {
     { icon: Calendar, label: "Events", to: "/events" },
     { icon: SettingsIcon, label: "Settings", to: "/settings" },
   ];
+  const bottomLinks = [
+    { icon: Home, label: "Home", to: "/" },
+    { icon: Music, label: "Music", to: "/ai/music" },
+    { icon: Users, label: "Friends", to: "/friends" },
+    { icon: Video, label: "Watch", to: "/watch" },
+    { icon: UserIcon, label: "You", to: profileTo },
+  ];
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-card shadow-[var(--shadow-card)]">
+      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 shadow-[var(--shadow-card)]">
         <div className="mx-auto flex h-14 items-center justify-between gap-2 px-4">
           {/* Left: logo + search */}
           <div className="flex flex-1 items-center gap-2">
@@ -123,7 +131,7 @@ const Layout = () => {
               className="group flex items-center gap-2"
               aria-label="plus home"
             >
-              <span className="text-xl font-black tracking-tight gradient-text">
+              <span className="text-xl font-black tracking-tight gradient-text font-display">
                 plus
               </span>
             </Link>
@@ -131,26 +139,26 @@ const Layout = () => {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search people, music, posts…"
-                className="h-10 w-64 rounded-full border-0 bg-secondary pl-9 focus-visible:ring-2 focus-visible:ring-primary"
+                className="h-9 w-64 rounded-full border border-border bg-secondary pl-9 focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
           </div>
 
           {/* Center: primary nav */}
-          <nav className="hidden md:flex flex-1 items-center justify-center gap-2">
-            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-primary hover:bg-primary/10">
-              <Link to="/">
-                <Home className="h-6 w-6" />
+          <nav className="hidden md:flex flex-1 items-center justify-center gap-1">
+            <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-lg text-primary hover:bg-primary/10">
+              <Link to="/" aria-label="Home">
+                <Home className="h-5 w-5" />
               </Link>
             </Button>
-            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
-              <Link to="/ai/music" aria-label="Music"><Music className="h-6 w-6" /></Link>
+            <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">
+              <Link to="/ai/music" aria-label="Music"><Music className="h-5 w-5" /></Link>
             </Button>
-            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
-              <Link to="/friends" aria-label="Friends"><Users className="h-6 w-6" /></Link>
+            <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">
+              <Link to="/friends" aria-label="Friends"><Users className="h-5 w-5" /></Link>
             </Button>
-            <Button variant="ghost" size="lg" asChild className="h-12 w-24 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary">
-              <Link to="/watch" aria-label="Watch"><Video className="h-6 w-6" /></Link>
+            <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">
+              <Link to="/watch" aria-label="Watch"><Video className="h-5 w-5" /></Link>
             </Button>
           </nav>
 
@@ -201,7 +209,7 @@ const Layout = () => {
               </PopoverContent>
             </Popover>
             {profile && (
-              <Link to={`/u/${profile.username}`} className="ml-1">
+              <Link to={`/u/${profile.username}`} className="ml-1 hidden sm:block">
                 <Avatar className="h-9 w-9 border border-border">
                   {profile.avatar_url && <AvatarImage src={profile.avatar_url} />}
                   <AvatarFallback className="bg-primary text-primary-foreground text-sm">
@@ -214,8 +222,9 @@ const Layout = () => {
               variant="ghost"
               size="icon"
               onClick={handleSignOut}
-              className="h-10 w-10 rounded-full"
+              className="hidden sm:inline-flex h-10 w-10 rounded-full"
               title="Sign out"
+              aria-label="Sign out"
             >
               <LogOut className="h-5 w-5" />
             </Button>
@@ -223,7 +232,7 @@ const Layout = () => {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-2 py-4 lg:grid-cols-[280px_minmax(0,1fr)_280px] lg:px-4">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-2 py-4 pb-24 lg:grid-cols-[260px_minmax(0,1fr)_300px] lg:px-4 lg:pb-4">
         {/* Left sidebar */}
         <aside className="hidden lg:block">
           <div className="sticky top-20 space-y-1">
@@ -231,9 +240,9 @@ const Layout = () => {
               <Link
                 key={l.label}
                 to={l.to}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary transition-all duration-75 active:scale-[0.97] active:duration-0 touch-manipulation"
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-secondary transition-all duration-100 active:scale-[0.97] active:duration-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-foreground">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-foreground">
                   <l.icon className="h-5 w-5" />
                 </span>
                 <span className="truncate">{l.label}</span>
@@ -243,7 +252,7 @@ const Layout = () => {
         </aside>
 
         {/* Main feed */}
-        <main className="mx-auto w-full max-w-2xl">
+        <main className="mx-auto w-full max-w-3xl">
           <Outlet />
         </main>
 
@@ -251,31 +260,30 @@ const Layout = () => {
         <aside className="hidden lg:block">
           <div className="sticky top-20 space-y-4">
             <SuggestionsWidget />
-            <Card className="p-4">
-              <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
-                Trending on plus
-              </h3>
-              <div className="space-y-2">
-                {[
-                  { tag: "#lofi", posts: "2.4k tracks" },
-                  { tag: "#sunsetvibes", posts: "892 posts" },
-                  { tag: "#aimusic", posts: "1.1k tracks" },
-                  { tag: "#latenight", posts: "534 posts" },
-                ].map((t) => (
-                  <button
-                    key={t.tag}
-                    type="button"
-                    className="w-full text-left cursor-pointer rounded-lg px-2 py-1.5 hover:bg-secondary transition-all duration-75 active:scale-[0.97] active:duration-0 touch-manipulation"
-                  >
-                    <div className="text-sm font-semibold gradient-text">{t.tag}</div>
-                    <div className="text-xs text-muted-foreground">{t.posts}</div>
-                  </button>
-                ))}
-              </div>
-            </Card>
+            <DiscoverRail />
           </div>
         </aside>
       </div>
+
+      {/* Mobile bottom navigation */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:hidden"
+        aria-label="Primary"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5">
+          {bottomLinks.map((l) => (
+            <Link
+              key={l.label}
+              to={l.to}
+              className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground transition-colors duration-100 hover:text-foreground active:bg-secondary/60 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <l.icon className="h-5 w-5" />
+              <span>{l.label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 };
