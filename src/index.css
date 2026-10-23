@@ -8,44 +8,44 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Sunset Noir — warm dark theme with magenta→orange accents */
-    --background: 250 25% 8%;
-    --foreground: 35 30% 96%;
+    /* Obsidian Cyber-Luxe (Carbon Aqua) — near-black surfaces, cyan accent */
+    --background: 216 25% 5%;
+    --foreground: 210 25% 96%;
 
-    --card: 252 22% 12%;
-    --card-foreground: 35 30% 96%;
+    --card: 219 18% 11%;
+    --card-foreground: 210 25% 96%;
 
-    --popover: 252 22% 12%;
-    --popover-foreground: 35 30% 96%;
+    --popover: 219 18% 11%;
+    --popover-foreground: 210 25% 96%;
 
-    --primary: 330 90% 60%;
-    --primary-foreground: 0 0% 100%;
-    --primary-glow: 18 95% 60%;
+    --primary: 172 65% 50%;
+    --primary-foreground: 200 30% 6%;
+    --primary-glow: 199 89% 55%;
 
-    --secondary: 252 18% 18%;
-    --secondary-foreground: 35 30% 96%;
+    --secondary: 219 14% 16%;
+    --secondary-foreground: 210 25% 96%;
 
-    --muted: 252 15% 16%;
-    --muted-foreground: 252 10% 65%;
+    --muted: 219 12% 13%;
+    --muted-foreground: 214 14% 62%;
 
-    --accent: 330 70% 22%;
-    --accent-foreground: 35 90% 90%;
+    --accent: 190 50% 18%;
+    --accent-foreground: 172 80% 85%;
 
-    --destructive: 0 80% 60%;
+    --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 252 18% 22%;
-    --input: 252 18% 22%;
-    --ring: 330 90% 60%;
+    --border: 219 13% 19%;
+    --input: 219 13% 19%;
+    --ring: 172 65% 50%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(330 90% 60%), hsl(18 95% 60%));
-    --gradient-warm: linear-gradient(135deg, hsl(280 80% 55%), hsl(330 90% 60%) 50%, hsl(18 95% 60%));
-    --gradient-subtle: linear-gradient(135deg, hsl(252 22% 14%), hsl(252 22% 10%));
-    --gradient-ring: linear-gradient(135deg, hsl(280 80% 55%), hsl(330 90% 60%) 40%, hsl(18 95% 60%));
-    --shadow-soft: 0 2px 8px -2px hsl(252 50% 4% / 0.5);
-    --shadow-elegant: 0 12px 40px -12px hsl(330 90% 60% / 0.4);
-    --shadow-card: 0 1px 0 hsl(252 18% 22%), 0 8px 24px -12px hsl(252 50% 4% / 0.6);
-    --shadow-glow: 0 0 24px hsl(330 90% 60% / 0.25);
+    --gradient-primary: linear-gradient(135deg, hsl(172 65% 50%), hsl(199 89% 55%));
+    --gradient-warm: linear-gradient(135deg, hsl(199 89% 55%), hsl(172 65% 50%) 55%, hsl(160 80% 45%));
+    --gradient-subtle: linear-gradient(135deg, hsl(219 18% 13%), hsl(219 18% 9%));
+    --gradient-ring: linear-gradient(135deg, hsl(199 89% 55%), hsl(172 65% 50%) 40%, hsl(160 80% 45%));
+    --shadow-soft: 0 2px 8px -2px hsl(220 40% 2% / 0.6);
+    --shadow-elegant: 0 12px 40px -12px hsl(172 65% 50% / 0.35);
+    --shadow-card: 0 1px 0 hsl(219 13% 19%), 0 8px 24px -12px hsl(220 50% 2% / 0.7);
+    --shadow-glow: 0 0 24px hsl(172 65% 50% / 0.25);
 
     --radius: 1rem;
 
@@ -389,13 +389,18 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
     font-feature-settings: "cv11", "ss01", "ss03";
     background-image:
-      radial-gradient(1200px 600px at 10% -10%, hsl(var(--primary) / 0.28), transparent 60%),
-      radial-gradient(1000px 600px at 95% 0%, hsl(var(--primary-glow, var(--primary)) / 0.22), transparent 60%),
-      linear-gradient(135deg, hsl(var(--primary) / 0.10), transparent 55%);
+      radial-gradient(1200px 600px at 10% -10%, hsl(var(--primary) / 0.07), transparent 60%),
+      radial-gradient(1000px 600px at 95% 0%, hsl(var(--primary-glow, var(--primary)) / 0.05), transparent 60%);
     background-attachment: fixed;
     background-size: cover;
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: "Space Grotesk", "DM Sans", ui-sans-serif, sans-serif;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -429,3 +434,11 @@ All colors MUST be HSL.
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-fade-in { animation: fade-in 0.35s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
