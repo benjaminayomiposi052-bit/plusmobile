@@ -1,0 +1,62 @@
+{
+  "task": "Fix and prepare my Android app for Uptodown publication",
+  "project_type": "Vite React TypeScript with Capacitor",
+  "instructions": [
+    {
+      "step": 1,
+      "action": "Inspect the entire source code in src, public, and capacitor.config.ts."
+    },
+    {
+      "step": 2,
+      "action": "Find the Ad Check testing page and prevent developer-only testing screens from appearing in production."
+    },
+    {
+      "step": 3,
+      "action": "Ensure the correct application home screen loads and all navigation, authentication, and API integrations work correctly."
+    },
+    {
+      "step": 4,
+      "action": "Diagnose slow app responses, optimize rendering and network requests, and fix crashes or loading loops."
+    },
+    {
+      "step": 5,
+      "action": "Audit Android permissions and remove only unnecessary permissions without breaking legitimate features."
+    },
+    {
+      "step": 6,
+      "action": "Review Supabase configuration and ensure secrets are not exposed in client-side code. Preserve required public environment variables."
+    },
+    {
+      "step": 7,
+      "action": "Check capacitor.config.ts, package.json, Android build configuration, package ID, versioning, and release signing."
+    },
+    {
+      "step": 8,
+      "action": "Run available tests, linting, and production builds. Fix identified errors."
+    },
+    {
+      "step": 9,
+      "action": "Generate a signed production APK using the existing Android build setup."
+    },
+    {
+      "step": 10,
+      "action": "Report modified files, test results, remaining issues, and the final APK output path."
+    }
+  ],
+  "requirements": {
+    "preserve_existing_features": true,
+    "remove_only_confirmed_development_pages": true,
+    "fix_security_issues": true,
+    "optimize_performance": true,
+    "verify_production_build": true,
+    "never_expose_secrets": true,
+    "do_not_claim_unverified_tests_passed": true
+  },
+  "success_criteria": [
+    "The correct app interface loads.",
+    "No unintended developer testing page appears in production.",
+    "Core features work correctly.",
+    "No known build-blocking errors remain.",
+    "The APK is signed and ready for final device testing."
+  ]
+}
