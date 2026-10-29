@@ -1,0 +1,113 @@
+{
+  "title": "FINAL RELEASE FIX - Plus Mobile APK",
+  "project": "plusmobile",
+  "branch": "main",
+  "priority": "critical",
+  "objective": "Fix the confirmed production packaging problem, thoroughly audit the application, and produce a verified Android APK suitable for Uptodown submission.",
+  "confirmed_findings": {
+    "apk_archive": "The APK ZIP archive passed its basic integrity test.",
+    "web_entry_point": "assets/www/index.html contains an AppMintAds device-testing page titled Ad Check.",
+    "developer_only_content": "The HTML source explicitly identifies itself as a developer-controlled device-test page that should not reach creators.",
+    "web_assets": "The APK archive contains only assets/www/index.html under assets/www/. The expected production Vite application files were not found in that directory.",
+    "signing": "A signing certificate is present, but this alone does not establish security or release readiness.",
+    "security_status": "Malware safety, runtime behavior, and all Android permissions have not been conclusively verified."
+  },
+  "required_fixes": [
+    {
+      "id": 1,
+      "name": "Restore the production application",
+      "instructions": [
+        "Inspect the GitHub repository and identify the actual Vite React TypeScript application entry point.",
+        "Inspect package.json, the build scripts, vite.config.ts, src/, public/, and the Capacitor configuration.",
+        "Determine why the developer test HTML was copied into the APK instead of the production web build.",
+        "Fix the build pipeline so the actual production build output is copied into the correct Android assets directory.",
+        "Verify that the production HTML references existing JavaScript and CSS bundles.",
+        "Ensure the real application home screen, routing, authentication, and existing features load correctly."
+      ],
+      "acceptance_criteria": [
+        "The production APK no longer launches the AppMintAds device-test page.",
+        "The packaged web assets match the current production build.",
+        "The application does not display a blank screen or missing-resource errors."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Remove accidental testing functionality",
+      "instructions": [
+        "Search the source repository and build scripts for the Ad Check HTML and its associated testing controls.",
+        "Remove developer-only test pages from production output.",
+        "Preserve legitimate advertising SDK integrations and required app functionality.",
+        "Do not delete SDK assets simply because they are related to advertising."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Audit Android security",
+      "instructions": [
+        "Inspect AndroidManifest.xml and the merged release manifest.",
+        "Review camera, storage, internet, and other permissions against actual application requirements.",
+        "Remove only permissions that are unnecessary.",
+        "Check exported activities, services, receivers, deep links, and file-sharing providers.",
+        "Inspect JavaScript bundles and environment configuration for exposed secrets.",
+        "Keep legitimate client-side public configuration separate from private credentials.",
+        "Do not claim a malware scan passed unless an actual scan was performed."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Fix performance and reliability",
+      "instructions": [
+        "Investigate slow startup, unnecessary rendering, duplicate network requests, memory leaks, and long-running operations.",
+        "Optimize code only where profiling or inspection identifies a real problem.",
+        "Add appropriate loading, timeout, offline, and error states.",
+        "Check authentication and backend connection failures.",
+        "Ensure the application remains responsive during network operations."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Validate production configuration",
+      "instructions": [
+        "Verify capacitor.config.ts and the Android WebView configuration.",
+        "Confirm the application ID and version information are correct.",
+        "Verify the production API and Supabase configuration without exposing secrets.",
+        "Check internet access, HTTPS usage, navigation restrictions, and external links.",
+        "Ensure debug-only tools and development settings are not enabled in the release build."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Build and test the final APK",
+      "instructions": [
+        "Run the project's package installation and production build commands.",
+        "Run available linting, type checking, and automated tests.",
+        "Sync the verified production web build with Capacitor.",
+        "Build a signed release APK using the repository's existing Android Gradle setup.",
+        "Verify that the generated APK contains the correct application assets.",
+        "Verify signing, package ID, version information, and APK archive integrity.",
+        "Install and test the release build on an Android device or emulator where available.",
+        "Check startup, navigation, login, backend connectivity, core features, network failures, and performance.",
+        "Run an available security scan and report its actual results."
+      ]
+    }
+  ],
+  "constraints": [
+    "Do not patch the existing APK as a substitute for correcting the source project.",
+    "Do not replace the real application with a placeholder or blank page.",
+    "Do not remove working application features unnecessarily.",
+    "Do not change the application ID without a documented reason.",
+    "Do not overwrite or expose Android signing keys or credentials.",
+    "Do not invent test results or claim that unavailable tests passed.",
+    "Do not publish automatically."
+  ],
+  "deliverables": [
+    "Root cause of the incorrect APK contents.",
+    "List of changed files and explanations.",
+    "Verified production web build.",
+    "Signed release APK and its exact output path.",
+    "Build and test results.",
+    "Remaining security, performance, or compatibility issues.",
+    "Final go/no-go recommendation for Uptodown submission."
+  ],
+  "final_rule": "Do not mark the task complete until the production build has been inspected and the accidental developer test page is confirmed absent from the final APK."
+}
