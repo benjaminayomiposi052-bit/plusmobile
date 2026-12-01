@@ -15,6 +15,13 @@
       "when": 1796135333373,
       "tag": "0001_restrict_media_reads_to_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796136646413,
+      "tag": "0002_limit_likes_to_owner",
+      "breakpoints": true
     }
   ]
 }
