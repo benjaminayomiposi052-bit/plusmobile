@@ -70,7 +70,7 @@ serve(async (req) => {
     for (const m of messages) {
       if (
         !m ||
-        !["user", "assistant", "system"].includes(m.role) ||
+        !["user", "assistant"].includes(m.role) ||
         typeof m.content !== "string" ||
         m.content.length === 0 ||
         m.content.length > 4000

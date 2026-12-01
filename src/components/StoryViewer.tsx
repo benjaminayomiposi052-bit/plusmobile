@@ -38,6 +38,28 @@ const initials = (name: string) =>
 
 const TEXT_DURATION = 5000;
 
+const getOwnedStoryVideoPath = (videoUrl: string, userId: string) => {
+  try {
+    const pathname = new URL(videoUrl).pathname;
+    const marker = "/storage/v1/object/sign/story-videos/";
+    const markerIndex = pathname.indexOf(marker);
+    if (markerIndex < 0) return null;
+
+    const path = decodeURIComponent(pathname.slice(markerIndex + marker.length));
+    const segments = path.split("/");
+    if (
+      segments[0] !== userId ||
+      segments.length < 2 ||
+      segments.some((segment) => !segment || segment === "." || segment === "..")
+    ) {
+      return null;
+    }
+    return path;
+  } catch {
+    return null;
+  }
+};
+
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -126,9 +148,27 @@ const StoryViewer = ({ open, onOpenChange, groups, startGroupIndex, onStoryDelet
 
   const handleDelete = async () => {
     if (!story || !user || story.user_id !== user.id) return;
+    if (story.kind === "video" && story.video_url) {
+      const videoPath = getOwnedStoryVideoPath(story.video_url, user.id);
+      if (!videoPath) {
+        toast.error("Could not verify ownership of the story video.");
+        return;
+      }
+      const { error: mediaError } = await supabase.storage
+        .from("story-videos")
+        .remove([videoPath]);
+      if (mediaError) {
+        toast.error("Could not revoke access to the story video.");
+        return;
+      }
+    }
     const { error } = await supabase.from("stories").delete().eq("id", story.id);
     if (error) {
-      toast.error(error.message);
+      toast.error(
+        story.kind === "video"
+          ? "Video access was revoked, but the story could not be removed."
+          : error.message,
+      );
       return;
     }
     toast.success("Story removed");

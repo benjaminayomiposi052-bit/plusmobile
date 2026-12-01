@@ -229,7 +229,7 @@ const CreateStoryDialog = ({ open, onOpenChange }: Props) => {
       }
       const { data: signed, error: signErr } = await supabase.storage
         .from("story-videos")
-        .createSignedUrl(path, 60 * 60 * 24 * 365);
+        .createSignedUrl(path, 60 * 60 * 25);
       if (signErr || !signed?.signedUrl) {
         setPosting(false);
         toast.error(signErr?.message || "Could not prepare video");
